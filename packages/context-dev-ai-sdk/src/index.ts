@@ -1,1 +1,4 @@
-// Add public exports here. This file defines your package's public API.
+export {
+  type ContextSearchOptions,
+  contextSearch,
+} from "./tools/context-search.js"

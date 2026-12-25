@@ -22,7 +22,16 @@ const consumer = mkdtempSync(join(tmpdir(), "context-dev-ai-sdk-smoke-"))
 
 try {
   const options = { cwd: consumer, stdio: "inherit" }
-  writeFileSync(join(consumer, "package.json"), JSON.stringify({ private: true }))
+  writeFileSync(
+    join(consumer, "package.json"),
+    JSON.stringify({
+      private: true,
+      devDependencies: {
+        "@types/json-schema": "^7.0.15",
+        "@types/node": "^22.0.0",
+      },
+    }),
+  )
   // The consumer install has its own script policy and does not use the workspace's npm config.
   const installEnv = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !name.toLowerCase().startsWith("npm_config_")),
@@ -69,7 +78,17 @@ try {
   )
   execFileSync(
     process.execPath,
-    [tsc, "--module", "nodenext", "--strict", "--noEmit", "import.mts", "require.cts"],
+    [
+      tsc,
+      "--module",
+      "nodenext",
+      "--strict",
+      "--types",
+      "node",
+      "--noEmit",
+      "import.mts",
+      "require.cts",
+    ],
     options,
   )
   console.log("Package smoke test passed for ESM, CommonJS, and TypeScript declarations.")
