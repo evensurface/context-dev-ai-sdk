@@ -1,8 +1,8 @@
 # @evensurface/context-dev-ai-sdk
 
 An independently maintained TypeScript integration for Context.dev and Vercel AI SDK. It
-provides native, type-safe web search, webpage scraping, and website mapping tools using
-the official Context.dev SDK.
+provides native, type-safe tools for web search, webpage scraping, website mapping, and
+Markdown crawling using the official Context.dev SDK.
 
 The project is in early development and is not an official Context.dev or Vercel package.
 
@@ -105,6 +105,50 @@ and accepts integers from 1 to 100,000. Developer options include `urlRegex`,
 `zdr` to use Context.dev's corresponding request settings. Set mapping request parameters
 through `mapOptions`. The tool rejects `clientOptions.defaultQuery`.
 See the [Context.dev Map API reference](https://docs.context.dev/api-reference/web-scraping/map).
+
+## Website crawling
+
+```ts
+import { contextCrawl } from "@evensurface/context-dev-ai-sdk"
+
+const crawl = contextCrawl({
+  crawlOptions: {
+    maxPages: 5,
+    maxDepth: 1,
+    urlRegex: "/docs/",
+    timeoutOpts: { milliseconds: 20_000, behavior: "return-partial" },
+  },
+  maxCharacters: 20_000,
+})
+```
+
+Register `crawl` in the AI SDK `tools` object. The tool input is `{ url }`, a public
+HTTP or HTTPS start URL. Crawl requires a Context.dev API key, which the SDK reads
+from `CONTEXT_DEV_API_KEY` or `clientOptions.apiKey`. Pass `abortSignal` to the AI SDK
+call to cancel the request.
+
+Context.dev's synchronous crawl returns Markdown. `crawlOptions.maxPages` defaults to
+five and accepts integers from 1 to 500. Main-content filtering is on by default.
+Set `crawlOptions.useMainContentOnly` to `false` to disable it. Other developer options
+cover crawl scope, Markdown extraction, PDF handling, cache freshness, access policies,
+deadlines, tags, and zero data retention.
+
+The tool returns `results` with Markdown and compact page metadata, including source
+and final URLs, title, crawl depth, HTTP status, and success. Read
+`results[i].metadata.success` before using that page's Markdown. Failed pages retain
+their metadata and any native `error_code`. The top-level `metadata` contains crawl
+counters, and `partial` preserves Context.dev's deadline status when present.
+Request-level failures propagate as SDK errors.
+
+`maxCharacters` is a positive integer that caps the total Markdown across the crawl
+at 20,000 Unicode code points by default. Pages share the budget in response order.
+A page's `truncated` flag indicates that its Markdown was shortened. Page metadata
+is still available after the Markdown budget is exhausted.
+
+Set crawl parameters through `crawlOptions`. The tool rejects `clientOptions.defaultQuery`,
+query strings and fragments in the API base URL, and `fetchOptions` overrides for
+`body`, `headers`, `method`, and `signal`. Use `clientOptions.defaultHeaders` for API headers.
+See the [Context.dev Crawl API reference](https://docs.context.dev/api-reference/web-scraping/crawl).
 
 ## Documentation
 

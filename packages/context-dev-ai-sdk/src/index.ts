@@ -1,4 +1,8 @@
 export {
+  type ContextCrawlOptions,
+  contextCrawl,
+} from "./tools/context-crawl.js"
+export {
   type ContextMapOptions,
   contextMap,
 } from "./tools/context-map.js"

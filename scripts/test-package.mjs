@@ -58,7 +58,8 @@ try {
       "--input-type=module",
       "-e",
       `import { strictEqual } from "node:assert"
-       import { contextMap, contextScrape } from ${packageSpecifier}
+       import { contextCrawl, contextMap, contextScrape } from ${packageSpecifier}
+       strictEqual(typeof contextCrawl({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
        strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")
        strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")`,
     ],
@@ -73,7 +74,8 @@ try {
        const { extname } = require("node:path")
        const entry = require.resolve(${packageSpecifier})
        strictEqual(extname(entry), ".cjs", "Expected require() to resolve the CommonJS build")
-       const { contextMap, contextScrape } = require(${packageSpecifier})
+       const { contextCrawl, contextMap, contextScrape } = require(${packageSpecifier})
+       strictEqual(typeof contextCrawl({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
        strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")
        strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")`,
     ],
@@ -82,9 +84,11 @@ try {
 
   writeFileSync(
     join(consumer, "import.mts"),
-    `import { contextMap, type ContextMapOptions, contextScrape, type ContextScrapeOptions } from ${packageSpecifier}
+    `import { contextCrawl, type ContextCrawlOptions, contextMap, type ContextMapOptions, contextScrape, type ContextScrapeOptions } from ${packageSpecifier}
 const options: ContextScrapeOptions = { maxCharacters: 100 }
 const mapOptions: ContextMapOptions = { mapOptions: { maxLinks: 5, urlRegex: "/docs/" } }
+const crawlOptions: ContextCrawlOptions = { crawlOptions: { maxPages: 3, maxDepth: 1 } }
+export const crawl = contextCrawl(crawlOptions)
 export const scrape = contextScrape(options)
 export const map = contextMap(mapOptions)\n`,
   )
@@ -98,6 +102,10 @@ const options: sdk.ContextScrapeOptions = {
   },
 }
 const mapOptions: sdk.ContextMapOptions = { mapOptions: { includeSubdomains: true } }
+const crawlOptions: sdk.ContextCrawlOptions = {
+  crawlOptions: { pdf: { shouldParse: false }, timeoutOpts: { milliseconds: 20_000 } },
+}
+export const crawl = sdk.contextCrawl(crawlOptions)
 export const scrape = sdk.contextScrape(options)
 export const map = sdk.contextMap(mapOptions)\n`,
   )
