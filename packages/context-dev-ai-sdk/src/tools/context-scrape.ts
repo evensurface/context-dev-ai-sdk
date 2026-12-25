@@ -2,7 +2,8 @@ import { type Tool, tool } from "ai"
 import type { ClientOptions, ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { createClient } from "../client.js"
+import { createClient } from "../utils/create-client.js"
+import { maxCharactersSchema, truncateText } from "../utils/text-limit.js"
 
 const scrapeInputSchema = z.object({
   url: z.url({ protocol: /^https?$/ }).describe("The public HTTP or HTTPS webpage URL to read."),
@@ -32,6 +33,7 @@ const scrapeFormatsSchema = z
   .refine(({ markdown, html, json }) => markdown || html || json, {
     message: "Enable at least one scrape format: markdown, html, or json",
   })
+  .default({ markdown: true })
 
 export type ContextScrapeOptions = {
   clientOptions?: ClientOptions
@@ -40,7 +42,7 @@ export type ContextScrapeOptions = {
     "jsonParams" | "markdownParams" | "maxAgeMs" | "policies" | "tags" | "timeoutOpts" | "zdr"
   > & {
     formats?: ScrapeFormats
-    sharedParams?: Pick<NonNullable<ScrapeParams["sharedParams"]>, (typeof sharedParamKeys)[number]>
+    sharedParams?: Pick<ContextDev.WebScrapeParams.SharedParams, (typeof sharedParamKeys)[number]>
   }
   maxCharacters?: number
 }
@@ -80,15 +82,8 @@ function scrapeTextResult(
     return { success: true, data: result.data, truncated: false }
   }
 
-  let end = 0
-  let characters = 0
-  for (const character of result.data) {
-    if (characters === characterLimit) break
-    end += character.length
-    characters++
-  }
-
-  return { success: true, data: result.data.slice(0, end), truncated: end < result.data.length }
+  const { text, truncated } = truncateText(result.data, characterLimit)
+  return { success: true, data: text, truncated }
 }
 
 function scrapeJsonResult(result: ScrapeResponse["json"] | undefined): ScrapeJsonResult {
@@ -106,12 +101,10 @@ function scrapeJsonResult(result: ScrapeResponse["json"] | undefined): ScrapeJso
 export function contextScrape({
   clientOptions,
   scrapeOptions,
-  maxCharacters = 20_000,
+  maxCharacters,
 }: ContextScrapeOptions = {}): Tool<ContextScrapeInput, ContextScrapeOutput> {
-  const characterLimit = z.number().int().positive().parse(maxCharacters)
-  const formats = scrapeFormatsSchema.parse(
-    scrapeOptions?.formats === undefined ? { markdown: true } : scrapeOptions.formats,
-  )
+  const characterLimit = maxCharactersSchema.parse(maxCharacters)
+  const formats = scrapeFormatsSchema.parse(scrapeOptions?.formats)
   const sharedParams = { ...scrapeOptions?.sharedParams }
   for (const key of Reflect.ownKeys(sharedParams)) {
     if (!sharedParamKeys.some((supportedKey) => supportedKey === key)) {
@@ -149,9 +142,7 @@ export function contextScrape({
 
   return tool({
     description: "Read a public webpage and return its content in the configured formats.",
-
     inputSchema: scrapeInputSchema,
-
     execute: async ({ url }, { abortSignal }) => {
       const response = await client.web.scrape({ url, ...params }, { signal: abortSignal })
 

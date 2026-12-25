@@ -1,5 +1,5 @@
 import { APIUserAbortError } from "context.dev"
-import { expect, it } from "vitest"
+import { assert, expect, it } from "vitest"
 
 import { contextSearch } from "../src/index.js"
 
@@ -18,9 +18,7 @@ it("cancels the search transport when the AI SDK signal aborts", async () => {
     },
   })
 
-  if (!search.execute) {
-    throw new Error("Search tool is not executable")
-  }
+  assert(search.execute)
 
   // Untyped mutation after construction must not replace the signal used by the transport.
   Reflect.set(fetchOptions, "signal", new AbortController().signal)

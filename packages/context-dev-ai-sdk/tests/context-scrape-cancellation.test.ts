@@ -1,5 +1,5 @@
 import { APIUserAbortError } from "context.dev"
-import { expect, it, vi } from "vitest"
+import { assert, expect, it, vi } from "vitest"
 
 import { contextScrape } from "../src/index.js"
 
@@ -18,9 +18,7 @@ it.each([false, true])(
       })
     })
     const scrape = contextScrape({ clientOptions: { apiKey: null, fetchOptions, fetch } })
-    if (!scrape.execute) {
-      throw new Error("Scrape tool is not executable")
-    }
+    assert(scrape.execute)
 
     if (mutateFetchOptions) {
       Reflect.set(fetchOptions, "signal", new AbortController().signal)

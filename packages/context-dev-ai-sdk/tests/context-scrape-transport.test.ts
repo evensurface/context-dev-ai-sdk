@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest"
+import { assert, expect, it, vi } from "vitest"
 
 import { type ContextScrapeOptions, contextScrape } from "../src/index.js"
 
@@ -13,9 +13,7 @@ function createScrapeRequest(scrapeOptions: ContextScrapeOptions["scrapeOptions"
   const scrape = contextScrape({ clientOptions: { apiKey: null, fetch }, scrapeOptions })
 
   return async () => {
-    if (!scrape.execute) {
-      throw new Error("Scrape tool is not executable")
-    }
+    assert(scrape.execute)
 
     await scrape.execute({ url }, { toolCallId: "test-call", messages: [], context: {} })
     expect(fetch).toHaveBeenCalledTimes(1)

@@ -1,4 +1,4 @@
-import { expect, it, vi } from "vitest"
+import { assert, expect, it, vi } from "vitest"
 
 import { type ContextSearchOptions, contextSearch } from "../src/index.js"
 
@@ -25,7 +25,7 @@ it("sends only the configured web search fields and keeps credentials out of the
     clientOptions: { apiKey: searchOptions.apiKey, fetch },
     searchOptions,
   })
-  if (!search.execute) throw new Error("Search tool is not executable")
+  assert(search.execute)
   searchOptions.index.includeDomains.pop()
   Reflect.set(searchOptions, "zdr", "disabled")
   await search.execute(input, executionOptions)
@@ -62,7 +62,7 @@ it("captures search settings, web filters and client query defaults at creation"
     clientOptions: { apiKey: "test", fetch, defaultQuery },
     searchOptions,
   })
-  if (!search.execute) throw new Error("Search tool is not executable")
+  assert(search.execute)
 
   defaultQuery.label = "changed"
   searchOptions.limit = 100
@@ -88,7 +88,7 @@ it("captures search settings, web filters and client query defaults at creation"
 it("sends a basic search without credentials when apiKey is null", async () => {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ results: [] }))
   const search = contextSearch({ clientOptions: { apiKey: null, fetch } })
-  if (!search.execute) throw new Error("Search tool is not executable")
+  assert(search.execute)
   await search.execute(input, executionOptions)
 
   const request = fetch.mock.calls[0]?.[1]

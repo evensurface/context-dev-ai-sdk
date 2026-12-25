@@ -1,6 +1,6 @@
 import { asSchema } from "ai"
 import type ContextDev from "context.dev"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { assert, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { type ContextSearchOptions, contextSearch } from "../src/index.js"
 
@@ -38,20 +38,12 @@ async function executeSearch(
   query = "TypeScript",
   abortSignal?: AbortSignal,
 ) {
-  const searchTool = contextSearch(options)
-
-  if (!searchTool.execute) {
-    throw new Error("Search tool is not executable")
-  }
-
-  const executionOptions = {
-    toolCallId: "test-call",
-    messages: [],
-    context: {},
-    abortSignal,
-  }
-
-  return searchTool.execute({ query }, executionOptions)
+  const search = contextSearch(options)
+  assert(search.execute)
+  return search.execute(
+    { query },
+    { toolCallId: "test-call", messages: [], context: {}, abortSignal },
+  )
 }
 
 describe("contextSearch", () => {
@@ -65,14 +57,11 @@ describe("contextSearch", () => {
 
     expect(mocks.createClient).toHaveBeenCalledWith(undefined)
   })
+
   describe("input validation", () => {
     async function validate(input: unknown) {
       const schema = asSchema(contextSearch().inputSchema)
-
-      if (!schema.validate) {
-        throw new Error("Search input schema is not validatable")
-      }
-
+      assert(schema.validate)
       return schema.validate(input)
     }
 

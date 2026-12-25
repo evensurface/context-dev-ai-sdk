@@ -1,6 +1,6 @@
 import { asSchema } from "ai"
 import type ContextDev from "context.dev"
-import { beforeEach, expect, it, vi } from "vitest"
+import { assert, beforeEach, expect, it, vi } from "vitest"
 
 import { type ContextCrawlOptions, contextCrawl } from "../src/index.js"
 
@@ -48,14 +48,14 @@ const crawlResponse: ContextDev.WebWebCrawlMdResponse = {
 
 async function executeCrawl(options?: ContextCrawlOptions) {
   const crawl = contextCrawl(options)
-  if (!crawl.execute) throw new Error("Crawl tool is not executable")
+  assert(crawl.execute)
 
   return crawl.execute({ url }, { toolCallId: "test-call", messages: [], context: {} })
 }
 
 async function validate(input: unknown) {
   const schema = asSchema(contextCrawl().inputSchema)
-  if (!schema.validate) throw new Error("Crawl input schema is not validatable")
+  assert(schema.validate)
 
   return schema.validate(input)
 }

@@ -2,7 +2,8 @@ import { type Tool, tool } from "ai"
 import type { ClientOptions, ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { createClient } from "../client.js"
+import { createClient } from "../utils/create-client.js"
+import { maxCharactersSchema, truncateText } from "../utils/text-limit.js"
 
 const parseInputSchema = z.strictObject({})
 const maxFileBytes = 50 * 1024 * 1024
@@ -40,14 +41,14 @@ export function contextParse(
   if (!(options?.file instanceof File)) {
     throw new TypeError("contextParse requires an application-provided File")
   }
-  const { file, clientOptions, parseOptions, maxCharacters = 20_000 } = options
+  const { file, clientOptions, parseOptions, maxCharacters } = options
   if (file.size === 0) {
     throw new RangeError("The file must not be empty")
   }
   if (file.size > maxFileBytes) {
     throw new RangeError("The file must be at most 50 MiB")
   }
-  const characterLimit = z.number().int().positive().parse(maxCharacters)
+  const characterLimit = maxCharactersSchema.parse(maxCharacters)
 
   if (clientOptions && "defaultQuery" in clientOptions) {
     throw new TypeError(
@@ -80,14 +81,8 @@ export function contextParse(
     execute: async (_input, { abortSignal }) => {
       const { markdown, type } = await client.parse.handle(file, params, { signal: abortSignal })
 
-      let end = 0
-      let characters = 0
-      for (const character of markdown) {
-        if (characters === characterLimit) break
-        end += character.length
-        characters++
-      }
-      return { markdown: markdown.slice(0, end), type, truncated: end < markdown.length }
+      const { text, truncated } = truncateText(markdown, characterLimit)
+      return { markdown: text, type, truncated }
     },
   })
 }

@@ -2,11 +2,14 @@ import { type Tool, tool } from "ai"
 import type { ClientOptions, ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { createClient } from "../client.js"
+import { createClient } from "../utils/create-client.js"
+import { maxCharactersSchema, truncateText } from "../utils/text-limit.js"
 
 const crawlInputSchema = z.object({
   url: z.url({ protocol: /^https?$/ }).describe("The public HTTP or HTTPS URL to start crawling."),
 })
+
+const maxPagesSchema = z.int().min(1).max(500).default(5)
 
 type CrawlParams = ContextDev.WebWebCrawlMdParams
 type CrawlResponse = ContextDev.WebWebCrawlMdResponse
@@ -45,7 +48,8 @@ export type ContextCrawlOptions = {
 type ContextCrawlInput = z.infer<typeof crawlInputSchema>
 type CrawlPage = CrawlResponse["results"][number]
 export type ContextCrawlOutput = Pick<CrawlResponse, "metadata" | "partial"> & {
-  results: (Pick<CrawlPage, "markdown"> & {
+  results: {
+    markdown: CrawlPage["markdown"]
     metadata: Pick<
       CrawlPage["metadata"],
       | "url"
@@ -58,21 +62,16 @@ export type ContextCrawlOutput = Pick<CrawlResponse, "metadata" | "partial"> & {
       | "error_code"
     >
     truncated: boolean
-  })[]
+  }[]
 }
 
 export function contextCrawl({
   clientOptions,
   crawlOptions,
-  maxCharacters = 20_000,
+  maxCharacters,
 }: ContextCrawlOptions = {}): Tool<ContextCrawlInput, ContextCrawlOutput> {
-  const characterLimit = z.number().int().positive().parse(maxCharacters)
-  const maxPages = z
-    .number()
-    .int()
-    .min(1)
-    .max(500)
-    .parse(crawlOptions?.maxPages === undefined ? 5 : crawlOptions.maxPages)
+  const characterLimit = maxCharactersSchema.parse(maxCharacters)
+  const maxPages = maxPagesSchema.parse(crawlOptions?.maxPages)
 
   if (clientOptions && "defaultQuery" in clientOptions) {
     throw new TypeError(
@@ -129,18 +128,14 @@ export function contextCrawl({
         metadata: response.metadata,
         ...(response.partial !== undefined && { partial: response.partial }),
         results: response.results.map(({ markdown, metadata }) => {
-          let end = 0
-          for (const character of markdown) {
-            if (remainingCharacters === 0) break
-            remainingCharacters--
-            end += character.length
-          }
+          const page = truncateText(markdown, remainingCharacters)
+          remainingCharacters = page.remaining
 
           const { url, sourceUrl, finalUrl, title, crawlDepth, statusCode, success, error_code } =
             metadata
           return {
-            markdown: markdown.slice(0, end),
-            truncated: end < markdown.length,
+            markdown: page.text,
+            truncated: page.truncated,
             metadata: {
               url,
               sourceUrl,

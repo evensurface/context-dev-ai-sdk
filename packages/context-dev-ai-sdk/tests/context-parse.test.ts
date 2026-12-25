@@ -1,6 +1,6 @@
 import { asSchema } from "ai"
 import type ContextDev from "context.dev"
-import { beforeEach, expect, it, vi } from "vitest"
+import { assert, beforeEach, expect, it, vi } from "vitest"
 
 import { type ContextParseOptions, contextParse } from "../src/index.js"
 
@@ -25,7 +25,7 @@ const response: ContextDev.ParseHandleResponse = {
 
 async function executeParse(options: ContextParseOptions) {
   const parse = contextParse(options)
-  if (!parse.execute) throw new Error("Parse tool is not executable")
+  assert(parse.execute)
   return parse.execute({}, executionOptions)
 }
 
@@ -47,7 +47,7 @@ it("passes the application File directly and returns only the parse result", asy
 
 it("accepts only an empty object as model input", async () => {
   const schema = asSchema(contextParse({ file }).inputSchema)
-  if (!schema.validate) throw new Error("Parse input schema is not validatable")
+  assert(schema.validate)
 
   expect(await schema.validate({})).toMatchObject({ success: true })
   for (const input of [

@@ -1,5 +1,5 @@
 import { APIUserAbortError, BadRequestError } from "context.dev"
-import { expect, it, vi } from "vitest"
+import { assert, expect, it, vi } from "vitest"
 
 import { type ContextParseOptions, contextParse } from "../src/index.js"
 
@@ -32,7 +32,7 @@ it("sends raw file bytes and only the supported native query parameters", async 
     clientOptions: { apiKey: "test-api-key", baseURL: "https://api.example.com/v1", fetch },
     parseOptions,
   })
-  if (!parse.execute) throw new Error("Parse tool is not executable")
+  assert(parse.execute)
 
   parseOptions.pdf.end = 10
   parseOptions.tags.push("extra")
@@ -74,7 +74,7 @@ it("propagates native SDK errors", async () => {
     Response.json({ message: "Invalid document" }, { status: 400 }),
   )
   const parse = contextParse({ file, clientOptions: { apiKey: "test-api-key", fetch } })
-  if (!parse.execute) throw new Error("Parse tool is not executable")
+  assert(parse.execute)
 
   await expect(parse.execute({}, executionOptions)).rejects.toBeInstanceOf(BadRequestError)
   expect(new URL(String(fetch.mock.calls[0]?.[0])).searchParams.has("extension")).toBe(false)
@@ -93,7 +93,7 @@ it("forwards cancellation and snapshots fetch options", async () => {
     file,
     clientOptions: { apiKey: "test-api-key", fetchOptions, fetch },
   })
-  if (!parse.execute) throw new Error("Parse tool is not executable")
+  assert(parse.execute)
 
   Reflect.set(fetchOptions, "signal", new AbortController().signal)
   fetchOptions.keepalive = false
@@ -154,7 +154,7 @@ it.each([
       file,
       clientOptions: { apiKey: "test-api-key", defaultHeaders, fetch },
     })
-    if (!parse.execute) throw new Error("Parse tool is not executable")
+    assert(parse.execute)
 
     mutate()
     await parse.execute({}, executionOptions)

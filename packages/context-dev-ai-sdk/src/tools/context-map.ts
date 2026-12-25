@@ -2,7 +2,7 @@ import { type Tool, tool } from "ai"
 import type { ClientOptions, ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { createClient } from "../client.js"
+import { createClient } from "../utils/create-client.js"
 
 const mapInputSchema = z.object({
   domain: z
@@ -14,7 +14,7 @@ const mapInputSchema = z.object({
     ),
 })
 
-const maxLinksSchema = z.number().int().min(1).max(100_000)
+const maxLinksSchema = z.int().min(1).max(100_000).default(20)
 
 type MapParams = ContextDev.WebMapURLsParams
 type MapResponse = ContextDev.WebMapURLsResponse
@@ -53,10 +53,7 @@ export function contextMap({
     )
   }
 
-  const maxLinks = maxLinksSchema.parse(
-    mapOptions?.maxLinks === undefined ? 20 : mapOptions.maxLinks,
-  )
-
+  const maxLinks = maxLinksSchema.parse(mapOptions?.maxLinks)
   const client = createClient(clientOptions)
 
   const timeoutOpts = mapOptions?.timeoutOpts

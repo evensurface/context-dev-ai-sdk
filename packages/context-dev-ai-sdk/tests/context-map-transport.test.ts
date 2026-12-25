@@ -1,5 +1,5 @@
 import { APIUserAbortError } from "context.dev"
-import { expect, it, vi } from "vitest"
+import { assert, expect, it, vi } from "vitest"
 
 import { contextMap } from "../src/index.js"
 
@@ -23,9 +23,7 @@ it("sends only supported query parameters to the native map endpoint", async () 
     urlRegex: "/docs/",
   }
   const map = contextMap({ clientOptions: { apiKey: "test-api-key", fetch }, mapOptions })
-  if (!map.execute) {
-    throw new Error("Map tool is not executable")
-  }
+  assert(map.execute)
 
   mapOptions.policies.pop()
   mapOptions.tags.pop()
@@ -79,9 +77,7 @@ it("cancels the native map transport even if the caller later mutates fetch opti
     return Response.json({ domain: "example.com", urls: [] })
   })
   const map = contextMap({ clientOptions: { apiKey: "test-api-key", fetchOptions, fetch } })
-  if (!map.execute) {
-    throw new Error("Map tool is not executable")
-  }
+  assert(map.execute)
 
   Reflect.set(fetchOptions, "signal", new AbortController().signal)
   await expect(

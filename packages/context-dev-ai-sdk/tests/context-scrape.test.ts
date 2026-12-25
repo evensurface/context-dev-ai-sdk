@@ -1,6 +1,6 @@
 import { asSchema } from "ai"
 import type ContextDev from "context.dev"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { assert, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { type ContextScrapeOptions, contextScrape } from "../src/index.js"
 
@@ -52,9 +52,7 @@ const jsonParams: ContextDev.WebScrapeParams.JsonParams = {
 
 async function executeScrape(options: ContextScrapeOptions = {}, abortSignal?: AbortSignal) {
   const scrape = contextScrape(options)
-  if (!scrape.execute) {
-    throw new Error("Scrape tool is not executable")
-  }
+  assert(scrape.execute)
 
   return scrape.execute(
     { url: requestedUrl },
@@ -77,9 +75,7 @@ describe("contextScrape", () => {
   describe("input validation", () => {
     async function validate(input: unknown) {
       const schema = asSchema(contextScrape().inputSchema)
-      if (!schema.validate) {
-        throw new Error("Scrape input schema is not validatable")
-      }
+      assert(schema.validate)
 
       return schema.validate(input)
     }
@@ -255,9 +251,7 @@ describe("contextScrape", () => {
   it("prevents later mutations from adding an unsupported shared parameter", async () => {
     const sharedParams = { mainContentOnly: false, includeSelectors: ["article"] }
     const scrape = contextScrape({ scrapeOptions: { sharedParams } })
-    if (!scrape.execute) {
-      throw new Error("Scrape tool is not executable")
-    }
+    assert(scrape.execute)
 
     Reflect.set(sharedParams, "headers", { "X-Custom-Header": "example-value" })
     await scrape.execute(

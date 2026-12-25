@@ -1,5 +1,5 @@
 import { APIUserAbortError } from "context.dev"
-import { expect, it, vi } from "vitest"
+import { assert, expect, it, vi } from "vitest"
 
 import { type ContextCrawlOptions, contextCrawl } from "../src/index.js"
 
@@ -51,7 +51,7 @@ it("posts only supported crawl parameters through the native SDK", async () => {
     clientOptions: { apiKey: "test-api-key", baseURL: "https://api.example.com/v1", fetch },
     crawlOptions,
   })
-  if (!crawl.execute) throw new Error("Crawl tool is not executable")
+  assert(crawl.execute)
 
   Reflect.set(crawlOptions, "maxPages", 1000)
   Reflect.set(crawlOptions, "zdr", "disabled")
@@ -102,7 +102,7 @@ it("forwards cancellation and snapshots fetch options before execution", async (
     return Response.json(emptyResponse)
   })
   const crawl = contextCrawl({ clientOptions: { apiKey: "test-api-key", fetch, fetchOptions } })
-  if (!crawl.execute) throw new Error("Crawl tool is not executable")
+  assert(crawl.execute)
 
   Reflect.set(fetchOptions, "signal", new AbortController().signal)
   Reflect.set(fetchOptions, "keepalive", false)

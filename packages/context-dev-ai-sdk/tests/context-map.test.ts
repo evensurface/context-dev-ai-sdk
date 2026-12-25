@@ -1,6 +1,6 @@
 import { asSchema } from "ai"
 import type ContextDev from "context.dev"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { assert, beforeEach, describe, expect, it, vi } from "vitest"
 
 import { type ContextMapOptions, contextMap } from "../src/index.js"
 
@@ -39,9 +39,7 @@ const mapResponse: ContextDev.WebMapURLsResponse = {
 
 async function executeMap(options: ContextMapOptions = {}, abortSignal?: AbortSignal) {
   const map = contextMap(options)
-  if (!map.execute) {
-    throw new Error("Map tool is not executable")
-  }
+  assert(map.execute)
 
   return map.execute(
     { domain: "Example.com" },
@@ -58,9 +56,7 @@ describe("contextMap", () => {
   describe("input validation", () => {
     async function validate(input: unknown) {
       const schema = asSchema(contextMap().inputSchema)
-      if (!schema.validate) {
-        throw new Error("Map input schema is not validatable")
-      }
+      assert(schema.validate)
 
       return schema.validate(input)
     }
