@@ -1,0 +1,34 @@
+{
+  "name": "context-dev-ai-sdk",
+  "version": "0.1.0",
+  "description": "Workspace for a TypeScript integration for Context.dev and Vercel AI SDK.",
+  "private": true,
+  "packageManager": "pnpm@11.15.0",
+  "scripts": {
+    "build": "turbo run build",
+    "changeset": "changeset",
+    "check": "biome check .",
+    "check:fix": "biome check --write .",
+    "dev": "turbo run dev",
+    "format": "biome format --write .",
+    "lint": "biome lint .",
+    "pack": "pnpm --dir packages/context-dev-ai-sdk pack --pack-destination ../../.artifacts",
+    "release": "pnpm build && changeset publish",
+    "test": "turbo run test",
+    "test:package": "node scripts/test-package.mjs",
+    "typecheck": "turbo run typecheck",
+    "version-packages": "changeset version"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": "^22.18.0 || >=24.11.0"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@biomejs/biome": "^2.5.4",
+    "@changesets/cli": "^2.31.1",
+    "turbo": "^2.10.5"
+  }
+}

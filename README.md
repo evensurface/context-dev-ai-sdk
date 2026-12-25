@@ -1,0 +1,34 @@
+# context-dev-ai-sdk
+
+`@evensurface/context-dev-ai-sdk` is an independently maintained TypeScript integration for
+Context.dev and Vercel AI SDK. Its initial goal is to provide native, type-safe web search and
+webpage scraping tools using the official Context.dev SDK.
+
+The project is in early development and is not an official Context.dev or Vercel package.
+
+## Documentation
+
+- [Context.dev documentation](https://docs.context.dev)
+- [Context.dev integration guide for Vercel AI SDK](https://docs.context.dev/integrations/vercel-ai-sdk)
+- [Vercel AI SDK documentation](https://ai-sdk.dev/docs)
+
+## Development
+
+Use Node.js 22.18+ within the 22.x release line, or Node.js 24.11+, and pnpm 11.15.0.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm check
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+After building, run `pnpm run pack`, then pass the tarball path printed by that command to
+`npm run test:package -- <tarball>`.
+
+To publish a release, add a changeset with `pnpm changeset`, then run `pnpm version-packages` and `pnpm release` after the version bump has been committed.
+
+## License
+
+MIT

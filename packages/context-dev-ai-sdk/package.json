@@ -1,0 +1,56 @@
+{
+  "name": "@evensurface/context-dev-ai-sdk",
+  "version": "0.1.0",
+  "description": "An independently maintained TypeScript integration for Context.dev and Vercel AI SDK.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/evensurface/context-dev-ai-sdk.git",
+    "directory": "packages/context-dev-ai-sdk"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.mjs",
+  "types": "./dist/index.d.mts",
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.mts",
+        "default": "./dist/index.mjs"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsdown src/index.ts --dts --clean --format esm,cjs --target es2022 --tsconfig tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "dev": "tsdown src/index.ts --dts --watch --format esm,cjs --target es2022 --tsconfig tsconfig.json",
+    "test": "vitest run --passWithNoTests"
+  },
+  "keywords": [
+    "context-dev",
+    "vercel-ai-sdk",
+    "typescript",
+    "web-search",
+    "web-scraping"
+  ],
+  "author": "",
+  "license": "MIT",
+  "sideEffects": false,
+  "engines": {
+    "node": ">=18.18"
+  },
+  "type": "module",
+  "devDependencies": {
+    "tsdown": "^0.22.9",
+    "typescript": "^7.0.2",
+    "vitest": "^4.0.18"
+  }
+}
