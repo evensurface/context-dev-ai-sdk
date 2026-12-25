@@ -58,8 +58,9 @@ try {
       "--input-type=module",
       "-e",
       `import { strictEqual } from "node:assert"
-       import { contextScrape } from ${packageSpecifier}
-       strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")`,
+       import { contextMap, contextScrape } from ${packageSpecifier}
+       strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")
+       strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")`,
     ],
     options,
   )
@@ -72,17 +73,20 @@ try {
        const { extname } = require("node:path")
        const entry = require.resolve(${packageSpecifier})
        strictEqual(extname(entry), ".cjs", "Expected require() to resolve the CommonJS build")
-       const { contextScrape } = require(${packageSpecifier})
-       strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")`,
+       const { contextMap, contextScrape } = require(${packageSpecifier})
+       strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")
+       strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")`,
     ],
     options,
   )
 
   writeFileSync(
     join(consumer, "import.mts"),
-    `import { contextScrape, type ContextScrapeOptions } from ${packageSpecifier}
+    `import { contextMap, type ContextMapOptions, contextScrape, type ContextScrapeOptions } from ${packageSpecifier}
 const options: ContextScrapeOptions = { maxCharacters: 100 }
-export const scrape = contextScrape(options)\n`,
+const mapOptions: ContextMapOptions = { mapOptions: { maxLinks: 5, urlRegex: "/docs/" } }
+export const scrape = contextScrape(options)
+export const map = contextMap(mapOptions)\n`,
   )
   writeFileSync(
     join(consumer, "require.cts"),
@@ -93,7 +97,9 @@ const options: sdk.ContextScrapeOptions = {
     jsonParams: { schema: { type: "object" } },
   },
 }
-export const scrape = sdk.contextScrape(options)\n`,
+const mapOptions: sdk.ContextMapOptions = { mapOptions: { includeSubdomains: true } }
+export const scrape = sdk.contextScrape(options)
+export const map = sdk.contextMap(mapOptions)\n`,
   )
   execFileSync(
     process.execPath,

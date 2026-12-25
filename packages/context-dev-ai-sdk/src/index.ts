@@ -1,4 +1,8 @@
 export {
+  type ContextMapOptions,
+  contextMap,
+} from "./tools/context-map.js"
+export {
   type ContextScrapeOptions,
   contextScrape,
 } from "./tools/context-scrape.js"

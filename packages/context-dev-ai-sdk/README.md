@@ -1,8 +1,8 @@
 # @evensurface/context-dev-ai-sdk
 
-An independently maintained TypeScript integration for Context.dev and Vercel AI SDK. Its
-initial goal is to provide native, type-safe web search and webpage scraping tools using the
-official Context.dev SDK.
+An independently maintained TypeScript integration for Context.dev and Vercel AI SDK. It
+provides native, type-safe web search, webpage scraping, and website mapping tools using
+the official Context.dev SDK.
 
 The project is in early development and is not an official Context.dev or Vercel package.
 
@@ -75,6 +75,36 @@ including browser actions, authenticated profiles, custom website headers, and c
 Set `clientOptions` for native Context.dev client settings and
 `scrapeOptions` for Markdown settings, filtering, cache freshness, access policies, tags,
 deadlines, and zero data retention. Pass `abortSignal` to the AI SDK call to cancel a scrape.
+
+## Website mapping
+
+```ts
+import { contextMap } from "@evensurface/context-dev-ai-sdk"
+
+const map = contextMap({
+  mapOptions: {
+    maxLinks: 20,
+    urlRegex: "/docs/",
+  },
+})
+```
+
+Register `map` in the AI SDK `tools` object. The tool input is `{ domain }`, where
+`domain` is a bare domain such as `example.com` or `docs.example.com`. Mapping requires
+a Context.dev API key, which the SDK reads from `CONTEXT_DEV_API_KEY` or `clientOptions.apiKey`.
+Pass `abortSignal` to the AI SDK call to cancel mapping.
+
+The result contains the normalized `domain`, a `urls` array with optional titles and
+descriptions, and Context.dev's `partial` flag when present. A true `partial` means the
+request reached its deadline and Context.dev returned the results it had found so far.
+
+`mapOptions.maxLinks` caps the number of returned URLs. It defaults to 20 for tool calls
+and accepts integers from 1 to 100,000. Developer options include `urlRegex`,
+`excludeUrlRegex`, `includeSubdomains`, `sitemapUrl`, and `search` for topic ranking.
+`search` adds one Context.dev credit. Set `maxAgeMs`, `policies`, `tags`, `timeoutOpts`, or
+`zdr` to use Context.dev's corresponding request settings. Set mapping request parameters
+through `mapOptions`. The tool rejects `clientOptions.defaultQuery`.
+See the [Context.dev Map API reference](https://docs.context.dev/api-reference/web-scraping/map).
 
 ## Documentation
 
