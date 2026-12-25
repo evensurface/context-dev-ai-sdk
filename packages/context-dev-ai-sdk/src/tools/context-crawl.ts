@@ -2,6 +2,8 @@ import { type Tool, tool } from "ai"
 import ContextDev, { type ClientOptions } from "context.dev"
 import { z } from "zod"
 
+import { snapshotDefaultHeaders } from "../default-headers.js"
+
 const crawlInputSchema = z.object({
   url: z.url({ protocol: /^https?$/ }).describe("The public HTTP or HTTPS URL to start crawling."),
 })
@@ -85,7 +87,12 @@ export function contextCrawl({
       throw new TypeError(`Unsupported clientOptions.fetchOptions.${key}`)
     }
   }
-  const client = new ContextDev(fetchOptions ? { ...clientOptions, fetchOptions } : clientOptions)
+  const defaultHeaders = snapshotDefaultHeaders(clientOptions?.defaultHeaders)
+  const client = new ContextDev(
+    defaultHeaders || fetchOptions
+      ? { ...clientOptions, defaultHeaders, fetchOptions }
+      : clientOptions,
+  )
   // The SDK appends the endpoint path to baseURL and includes any resulting query parameters.
   if (/[?#]/.test(client.baseURL)) {
     throw new TypeError("The Context.dev base URL must be free of query parameters and fragments")

@@ -2,6 +2,8 @@ import { type Tool, tool } from "ai"
 import ContextDev, { type ClientOptions } from "context.dev"
 import { z } from "zod"
 
+import { snapshotDefaultHeaders } from "../default-headers.js"
+
 const scrapeInputSchema = z.object({
   url: z.url({ protocol: /^https?$/ }).describe("The public HTTP or HTTPS webpage URL to read."),
 })
@@ -137,7 +139,12 @@ export function contextScrape({
     )
   }
 
-  const client = new ContextDev(fetchOptions ? { ...clientOptions, fetchOptions } : clientOptions)
+  const defaultHeaders = snapshotDefaultHeaders(clientOptions?.defaultHeaders)
+  const client = new ContextDev(
+    defaultHeaders || fetchOptions
+      ? { ...clientOptions, defaultHeaders, fetchOptions }
+      : clientOptions,
+  )
 
   return tool({
     description: "Read a public webpage and return its content in the configured formats.",

@@ -2,6 +2,8 @@ import { type Tool, tool } from "ai"
 import ContextDev, { type ClientOptions } from "context.dev"
 import { z } from "zod"
 
+import { snapshotDefaultHeaders } from "../default-headers.js"
+
 const mapInputSchema = z.object({
   domain: z
     .string()
@@ -62,7 +64,12 @@ export function contextMap({
       "Pass cancellation through the AI SDK abortSignal instead of fetchOptions.signal",
     )
   }
-  const client = new ContextDev(fetchOptions ? { ...clientOptions, fetchOptions } : clientOptions)
+  const defaultHeaders = snapshotDefaultHeaders(clientOptions?.defaultHeaders)
+  const client = new ContextDev(
+    defaultHeaders || fetchOptions
+      ? { ...clientOptions, defaultHeaders, fetchOptions }
+      : clientOptions,
+  )
 
   return tool({
     description: "Discover URLs on a website and return available page titles and descriptions.",
