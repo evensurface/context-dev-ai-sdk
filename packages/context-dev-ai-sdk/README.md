@@ -29,6 +29,53 @@ limit of five results. Set `clientOptions` for native Context.dev client setting
 `timeout`, and `maxRetries`. Context.dev resolves `CONTEXT_DEV_API_KEY` and applies its own client
 defaults. To cancel a search, pass `abortSignal` to the AI SDK call.
 
+## Webpage scraping
+
+```ts
+import { contextScrape } from "@evensurface/context-dev-ai-sdk"
+
+const scrape = contextScrape({
+  scrapeOptions: {
+    formats: { markdown: true, html: true, json: true },
+    jsonParams: {
+      schema: {
+        type: "object",
+        properties: { heading: { type: "string" } },
+        required: ["heading"],
+      },
+    },
+  },
+  maxCharacters: 20_000,
+})
+```
+
+Register `scrape` in the AI SDK `tools` object. The tool input is `{ url }`, where `url`
+is a public HTTP or HTTPS URL. Configure the output formats in `scrapeOptions.formats`.
+Omit `formats` for Markdown only. An explicit selection must enable at least one of
+`markdown`, `html`, and `json`. JSON extraction requires a Context.dev API key and
+`scrapeOptions.jsonParams.schema`, a JSON Schema describing a top-level object.
+Context.dev performs the extraction and accepts optional `jsonParams.instructions`.
+
+The result contains the final `url`, an optional `title`, and an entry for each enabled format.
+
+- Successful Markdown and HTML entries contain `{ success: true, data, truncated }`.
+  Read the default Markdown text from `result.markdown.data` after checking
+  `result.markdown?.success`. The positive integer `maxCharacters` limits each of Markdown
+  and HTML to 20,000 Unicode code points by default.
+- A successful JSON entry contains `{ success: true, data }` and Context.dev's
+  `isTruncated` flag when present. The tool preserves the structured data regardless of
+  `maxCharacters`.
+- A failed format contains `{ success: false, error_code }`. Partial failures return
+  successful results alongside those errors. If every enabled format fails, the tool throws
+  an error listing the failed formats and their codes.
+
+Main-content filtering is on by default. Set `scrapeOptions.sharedParams.mainContentOnly`
+to `false` to disable it. Tool creation rejects unsupported `sharedParams` properties,
+including browser actions, authenticated profiles, custom website headers, and custom proxies.
+Set `clientOptions` for native Context.dev client settings and
+`scrapeOptions` for Markdown settings, filtering, cache freshness, access policies, tags,
+deadlines, and zero data retention. Pass `abortSignal` to the AI SDK call to cancel a scrape.
+
 ## Documentation
 
 - [Context.dev documentation](https://docs.context.dev)

@@ -54,7 +54,13 @@ try {
 
   execFileSync(
     process.execPath,
-    ["--input-type=module", "-e", `import ${packageSpecifier}`],
+    [
+      "--input-type=module",
+      "-e",
+      `import { strictEqual } from "node:assert"
+       import { contextScrape } from ${packageSpecifier}
+       strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")`,
+    ],
     options,
   )
   execFileSync(
@@ -66,15 +72,28 @@ try {
        const { extname } = require("node:path")
        const entry = require.resolve(${packageSpecifier})
        strictEqual(extname(entry), ".cjs", "Expected require() to resolve the CommonJS build")
-       require(${packageSpecifier})`,
+       const { contextScrape } = require(${packageSpecifier})
+       strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")`,
     ],
     options,
   )
 
-  writeFileSync(join(consumer, "import.mts"), `export * from ${packageSpecifier}\n`)
+  writeFileSync(
+    join(consumer, "import.mts"),
+    `import { contextScrape, type ContextScrapeOptions } from ${packageSpecifier}
+const options: ContextScrapeOptions = { maxCharacters: 100 }
+export const scrape = contextScrape(options)\n`,
+  )
   writeFileSync(
     join(consumer, "require.cts"),
-    `import sdk = require(${packageSpecifier})\nexport = sdk\n`,
+    `import sdk = require(${packageSpecifier})
+const options: sdk.ContextScrapeOptions = {
+  scrapeOptions: {
+    formats: { html: true, json: true },
+    jsonParams: { schema: { type: "object" } },
+  },
+}
+export const scrape = sdk.contextScrape(options)\n`,
   )
   execFileSync(
     process.execPath,

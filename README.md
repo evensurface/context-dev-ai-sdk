@@ -4,6 +4,9 @@
 Context.dev and Vercel AI SDK. Its initial goal is to provide native, type-safe web search and
 webpage scraping tools using the official Context.dev SDK.
 
+See the [package README](packages/context-dev-ai-sdk/README.md) for usage examples for
+`contextSearch()` and `contextScrape()`.
+
 The project is in early development and is not an official Context.dev or Vercel package.
 
 ## Documentation
