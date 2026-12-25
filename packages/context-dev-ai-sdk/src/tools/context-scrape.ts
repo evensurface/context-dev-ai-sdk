@@ -1,8 +1,8 @@
 import { type Tool, tool } from "ai"
-import type { ClientOptions, ContextDev } from "context.dev"
+import type { ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { createClient } from "../utils/create-client.js"
+import { type ContextClientOptions, createClient } from "../utils/create-client.js"
 import { maxCharactersSchema, truncateText } from "../utils/text-limit.js"
 
 const scrapeInputSchema = z.object({
@@ -36,7 +36,7 @@ const scrapeFormatsSchema = z
   .default({ markdown: true })
 
 export type ContextScrapeOptions = {
-  clientOptions?: ClientOptions
+  clientOptions?: ContextClientOptions
   scrapeOptions?: Pick<
     ScrapeParams,
     "jsonParams" | "markdownParams" | "maxAgeMs" | "policies" | "tags" | "timeoutOpts" | "zdr"

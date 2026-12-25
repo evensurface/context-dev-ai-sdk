@@ -1,8 +1,8 @@
 import { type Tool, tool } from "ai"
-import type { ClientOptions, ContextDev } from "context.dev"
+import type { ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { createClient } from "../utils/create-client.js"
+import { type ContextClientOptions, createClient } from "../utils/create-client.js"
 import { maxCharactersSchema, truncateText } from "../utils/text-limit.js"
 
 const crawlInputSchema = z.object({
@@ -15,7 +15,7 @@ type CrawlParams = ContextDev.WebWebCrawlMdParams
 type CrawlResponse = ContextDev.WebWebCrawlMdResponse
 
 export type ContextCrawlOptions = {
-  clientOptions?: Omit<ClientOptions, "defaultQuery">
+  clientOptions?: ContextClientOptions
   crawlOptions?: Pick<
     CrawlParams,
     | "country"
@@ -72,12 +72,6 @@ export function contextCrawl({
 }: ContextCrawlOptions = {}): Tool<ContextCrawlInput, ContextCrawlOutput> {
   const characterLimit = maxCharactersSchema.parse(maxCharacters)
   const maxPages = maxPagesSchema.parse(crawlOptions?.maxPages)
-
-  if (clientOptions && "defaultQuery" in clientOptions) {
-    throw new TypeError(
-      "Pass crawl parameters through crawlOptions instead of clientOptions.defaultQuery",
-    )
-  }
 
   const client = createClient(clientOptions)
 

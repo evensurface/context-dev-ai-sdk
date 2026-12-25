@@ -55,7 +55,7 @@ describe("contextSearch", () => {
   it("leaves client defaults to Context.dev", () => {
     contextSearch()
 
-    expect(mocks.createClient).toHaveBeenCalledWith(undefined)
+    expect(mocks.createClient).toHaveBeenCalledWith({})
   })
 
   describe("input validation", () => {
@@ -110,7 +110,7 @@ describe("contextSearch", () => {
         apiKey: "test-api-key",
         timeout: 60_000,
         maxRetries: 0,
-        fetchOptions: { keepalive: true },
+        fetch: vi.fn<typeof globalThis.fetch>(),
       }
       const searchOptions = {
         limit: 10,

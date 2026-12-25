@@ -70,42 +70,16 @@ it("posts only supported crawl parameters through the native SDK", async () => {
   expect(JSON.parse(String(request?.body))).toStrictEqual({ ...supportedOptions, ...input })
 })
 
-it("rejects native default query parameters", () => {
-  const clientOptions = { apiKey: "test-api-key", defaultQuery: { maxPages: "100" } }
-  expect(() => contextCrawl({ clientOptions })).toThrow(/clientOptions\.defaultQuery/)
-})
-
-it.each(["?maxPages=100", "#fragment"])("rejects an API base URL ending in %s", (suffix) => {
-  const clientOptions = { apiKey: "test-api-key", baseURL: `https://api.example.com/v1${suffix}` }
-  expect(() => contextCrawl({ clientOptions })).toThrow(/base URL/)
-})
-
-it.each([
-  ["body", JSON.stringify({ ...input, maxPages: 500 })],
-  ["headers", { "Content-Type": "application/x-www-form-urlencoded" }],
-  ["method", "GET"],
-  ["signal", new AbortController().signal],
-])("rejects fetchOptions.%s overrides", (key, value) => {
-  const fetchOptions = { keepalive: true, [key]: value }
-  expect(() => contextCrawl({ clientOptions: { fetchOptions } })).toThrow(
-    `Unsupported clientOptions.fetchOptions.${key}`,
-  )
-})
-
-it("forwards cancellation and snapshots fetch options before execution", async () => {
+it("forwards cancellation to the native SDK transport", async () => {
   const controller = new AbortController()
-  const fetchOptions = { keepalive: true }
   const fetch = vi.fn<typeof globalThis.fetch>(async (_url, request) => {
-    expect(request?.keepalive).toBe(true)
     controller.abort()
     request?.signal?.throwIfAborted()
     return Response.json(emptyResponse)
   })
-  const crawl = contextCrawl({ clientOptions: { apiKey: "test-api-key", fetch, fetchOptions } })
+  const crawl = contextCrawl({ clientOptions: { apiKey: "test-api-key", fetch } })
   assert(crawl.execute)
 
-  Reflect.set(fetchOptions, "signal", new AbortController().signal)
-  Reflect.set(fetchOptions, "keepalive", false)
   await expect(
     crawl.execute(input, { ...executionOptions, abortSignal: controller.signal }),
   ).rejects.toBeInstanceOf(APIUserAbortError)

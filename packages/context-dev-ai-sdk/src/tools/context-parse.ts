@@ -1,8 +1,8 @@
 import { type Tool, tool } from "ai"
-import type { ClientOptions, ContextDev } from "context.dev"
+import type { ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { createClient } from "../utils/create-client.js"
+import { type ContextClientOptions, createClient } from "../utils/create-client.js"
 import { maxCharactersSchema, truncateText } from "../utils/text-limit.js"
 
 const parseInputSchema = z.strictObject({})
@@ -13,7 +13,7 @@ type ParseResponse = ContextDev.ParseHandleResponse
 
 export type ContextParseOptions = {
   file: File
-  clientOptions?: Omit<ClientOptions, "defaultQuery">
+  clientOptions?: ContextClientOptions
   parseOptions?: Pick<
     ParseParams,
     | "describeFigures"
@@ -49,12 +49,6 @@ export function contextParse(
     throw new RangeError("The file must be at most 50 MiB")
   }
   const characterLimit = maxCharactersSchema.parse(maxCharacters)
-
-  if (clientOptions && "defaultQuery" in clientOptions) {
-    throw new TypeError(
-      "Pass parsing parameters through parseOptions instead of clientOptions.defaultQuery",
-    )
-  }
 
   const client = createClient(clientOptions)
 

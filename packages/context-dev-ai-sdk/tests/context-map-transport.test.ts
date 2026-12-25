@@ -52,47 +52,18 @@ it("sends only supported query parameters to the native map endpoint", async () 
   })
 })
 
-it("rejects default query parameters before they can reach the native map transport", () => {
-  const fetch = vi.fn<typeof globalThis.fetch>()
-
-  expect(() =>
-    contextMap({
-      clientOptions: {
-        apiKey: "test-api-key",
-        fetch,
-        // @ts-expect-error Map query parameters must pass through mapOptions.
-        defaultQuery: { "headers[Cookie]": "test-cookie" },
-      },
-    }),
-  ).toThrow(/clientOptions\.defaultQuery/)
-  expect(fetch).not.toHaveBeenCalled()
-})
-
-it("cancels the native map transport even if the caller later mutates fetch options", async () => {
+it("forwards cancellation to the native SDK transport", async () => {
   const controller = new AbortController()
-  const fetchOptions = { keepalive: true }
   const fetch = vi.fn<typeof globalThis.fetch>(async (_url, request) => {
     controller.abort()
     request?.signal?.throwIfAborted()
     return Response.json({ domain: "example.com", urls: [] })
   })
-  const map = contextMap({ clientOptions: { apiKey: "test-api-key", fetchOptions, fetch } })
+  const map = contextMap({ clientOptions: { apiKey: "test-api-key", fetch } })
   assert(map.execute)
 
-  Reflect.set(fetchOptions, "signal", new AbortController().signal)
   await expect(
     map.execute(input, { ...executionOptions, abortSignal: controller.signal }),
   ).rejects.toBeInstanceOf(APIUserAbortError)
   expect(fetch).toHaveBeenCalledTimes(1)
-})
-
-it("rejects a fetch signal supplied by an untyped caller", () => {
-  expect(() =>
-    contextMap({
-      clientOptions: {
-        // @ts-expect-error Context.dev reserves fetchOptions.signal.
-        fetchOptions: { signal: new AbortController().signal },
-      },
-    }),
-  ).toThrow(/fetchOptions\.signal/)
 })

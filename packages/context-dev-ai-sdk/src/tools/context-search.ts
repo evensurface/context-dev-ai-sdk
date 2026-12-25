@@ -1,15 +1,15 @@
 import { type Tool, tool } from "ai"
-import type { ClientOptions, ContextDev } from "context.dev"
+import type { ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { createClient } from "../utils/create-client.js"
+import { type ContextClientOptions, createClient } from "../utils/create-client.js"
 
 const searchInputSchema = z.object({
   query: z.string().trim().min(1).max(500).describe("The query to search for on the web."),
 })
 
 export type ContextSearchOptions = {
-  clientOptions?: ClientOptions
+  clientOptions?: ContextClientOptions
   searchOptions?: Omit<ContextDev.SearchParams, "query" | "index" | "cursor"> & {
     index?: Omit<ContextDev.SearchParams.SearchWebIndex, "id">
   }

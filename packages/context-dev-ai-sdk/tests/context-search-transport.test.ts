@@ -5,6 +5,52 @@ import { type ContextSearchOptions, contextSearch } from "../src/index.js"
 const input = { query: "TypeScript" }
 const executionOptions = { toolCallId: "test-call", messages: [], context: {} }
 
+it("ignores unsupported properties on a structurally compatible client object", async () => {
+  vi.stubEnv("CONTEXT_DEV_LOG", "off")
+  vi.stubEnv("CONTEXT_DEV_CUSTOM_HEADERS", undefined)
+  try {
+    const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ results: [] }))
+    const log = vi.fn()
+    const clientOptions = {
+      apiKey: "test-api-key",
+      baseURL: "https://api.example.com/v1",
+      timeout: 2_000,
+      maxRetries: 0,
+      fetch,
+      defaultHeaders: { authorization: "Bearer replacement", "x-extra": "unexpected" },
+      defaultQuery: { extra: "unexpected" },
+      fetchOptions: {
+        body: "replacement",
+        headers: { authorization: "Bearer replacement" },
+        method: "PUT",
+        signal: AbortSignal.abort(),
+      },
+      logLevel: "debug",
+      logger: { debug: log, info: log, warn: log, error: log },
+    }
+    const search = contextSearch({ clientOptions })
+    assert(search.execute)
+    await search.execute(input, executionOptions)
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+    const [url, request] = fetch.mock.calls[0] ?? []
+    expect(String(url)).toBe("https://api.example.com/v1/search")
+    expect(request?.method).toBe("POST")
+    expect(request?.signal?.aborted).toBe(false)
+    const headers = new Headers(request?.headers)
+    expect(headers.get("authorization")).toBe("Bearer test-api-key")
+    expect(headers.has("x-extra")).toBe(false)
+    expect(JSON.parse(String(request?.body))).toStrictEqual({
+      query: input.query,
+      limit: 5,
+      index: { id: "web" },
+    })
+    expect(log).not.toHaveBeenCalled()
+  } finally {
+    vi.unstubAllEnvs()
+  }
+})
+
 it("sends only the configured web search fields and keeps credentials out of the body", async () => {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ results: [] }))
   const searchOptions = {
@@ -41,9 +87,8 @@ it("sends only the configured web search fields and keeps credentials out of the
   })
 })
 
-it("captures search settings, web filters and client query defaults at creation", async () => {
+it("captures search settings and web filters at creation", async () => {
   const fetch = vi.fn<typeof globalThis.fetch>(async () => Response.json({ results: [] }))
-  const defaultQuery = { label: "original" }
   const searchOptions = {
     limit: 3,
     index: {
@@ -59,12 +104,11 @@ it("captures search settings, web filters and client query defaults at creation"
   } satisfies ContextSearchOptions["searchOptions"]
   const original = structuredClone(searchOptions)
   const search = contextSearch({
-    clientOptions: { apiKey: "test", fetch, defaultQuery },
+    clientOptions: { apiKey: "test", fetch },
     searchOptions,
   })
   assert(search.execute)
 
-  defaultQuery.label = "changed"
   searchOptions.limit = 100
   searchOptions.index.excludeDomains.pop()
   searchOptions.index.languages.pop()
@@ -76,8 +120,7 @@ it("captures search settings, web filters and client query defaults at creation"
   searchOptions.timeoutOpts.milliseconds = 10000
   await search.execute(input, executionOptions)
 
-  const [url, request] = fetch.mock.calls[0] ?? []
-  expect(new URL(String(url)).searchParams.get("label")).toBe("original")
+  const request = fetch.mock.calls[0]?.[1]
   expect(JSON.parse(String(request?.body))).toStrictEqual({
     ...original,
     ...input,

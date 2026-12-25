@@ -1,8 +1,8 @@
 import { type Tool, tool } from "ai"
-import type { ClientOptions, ContextDev } from "context.dev"
+import type { ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { createClient } from "../utils/create-client.js"
+import { type ContextClientOptions, createClient } from "../utils/create-client.js"
 
 const mapInputSchema = z.object({
   domain: z
@@ -20,7 +20,7 @@ type MapParams = ContextDev.WebMapURLsParams
 type MapResponse = ContextDev.WebMapURLsResponse
 
 export type ContextMapOptions = {
-  clientOptions?: Omit<ClientOptions, "defaultQuery">
+  clientOptions?: ContextClientOptions
   mapOptions?: Pick<
     MapParams,
     | "excludeUrlRegex"
@@ -47,12 +47,6 @@ export function contextMap({
   clientOptions,
   mapOptions,
 }: ContextMapOptions = {}): Tool<ContextMapInput, ContextMapOutput> {
-  if (clientOptions && "defaultQuery" in clientOptions) {
-    throw new TypeError(
-      "Pass mapping parameters through mapOptions instead of clientOptions.defaultQuery",
-    )
-  }
-
   const maxLinks = maxLinksSchema.parse(mapOptions?.maxLinks)
   const client = createClient(clientOptions)
 

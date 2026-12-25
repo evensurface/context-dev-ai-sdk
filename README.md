@@ -7,6 +7,9 @@ scraping, website mapping, Markdown crawling, and file parsing using the officia
 See the [package README](packages/context-dev-ai-sdk/README.md) for usage examples for
 `contextSearch()`, `contextScrape()`, `contextMap()`, `contextCrawl()`, and `contextParse()`.
 
+All five tools accept `apiKey`, `baseURL`, `timeout`, `maxRetries`, and `fetch` through
+`clientOptions`. Context.dev resolves environment settings and defaults.
+
 `contextParse()` converts an application-provided `File` of up to 50 MiB into Markdown
 using developer-configured parsing options. See [document parsing](packages/context-dev-ai-sdk/README.md#document-parsing).
 

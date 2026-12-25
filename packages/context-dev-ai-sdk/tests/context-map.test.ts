@@ -84,7 +84,7 @@ describe("contextMap", () => {
   it("defaults to 20 URLs and leaves other settings to Context.dev", async () => {
     await executeMap()
 
-    expect(mocks.createClient).toHaveBeenCalledWith(undefined)
+    expect(mocks.createClient).toHaveBeenCalledWith({})
     expect(mocks.mapUrls).toHaveBeenCalledExactlyOnceWith(
       { domain: "Example.com", maxLinks: 20 },
       { signal: undefined },

@@ -69,7 +69,7 @@ describe("contextScrape", () => {
   it("leaves client defaults to Context.dev", () => {
     contextScrape()
 
-    expect(mocks.createClient).toHaveBeenCalledWith(undefined)
+    expect(mocks.createClient).toHaveBeenCalledWith({})
   })
 
   describe("input validation", () => {
@@ -207,7 +207,7 @@ describe("contextScrape", () => {
       apiKey: "test-api-key",
       timeout: 60_000,
       maxRetries: 0,
-      fetchOptions: { keepalive: true },
+      fetch: vi.fn<typeof globalThis.fetch>(),
     }
     const scrapeOptions = {
       markdownParams: { includeLinks: false, sourcePreference: ["markdown-direct"] },

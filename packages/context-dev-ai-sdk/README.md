@@ -34,11 +34,10 @@ and `languages` filters. For production or advanced options such as highlights, 
 Set `searchOptions.index.highlights` to `{}` for relevant passages. [Highlights cost
 extra](https://docs.context.dev/api-reference/web-scraping/search).
 
-All five tools accept native client settings such as `timeout`, `maxRetries`, and
-`defaultHeaders` through `clientOptions`. Configure the tools before registering them.
+All five tools accept `apiKey`, `baseURL`, `timeout`, `maxRetries`, and `fetch` through
+`clientOptions`. Other client properties are ignored at runtime. Context.dev resolves
+environment settings and defaults. Keep query strings and fragments out of the API base URL.
 Changes to request parameters after construction do not affect existing tools.
-Keep query strings and fragments out of the API base URL. The tools reserve
-`fetchOptions.body`, `headers`, `method`, and `signal` for the generated request.
 
 ## Webpage scraping
 
@@ -113,8 +112,7 @@ request reached its deadline and Context.dev returned the results it had found s
 and accepts integers from 1 to 100,000. Developer options include `urlRegex`,
 `excludeUrlRegex`, `includeSubdomains`, `sitemapUrl`, and `search` for topic ranking.
 `search` adds one Context.dev credit. Set `maxAgeMs`, `policies`, `tags`, `timeoutOpts`, or
-`zdr` to use Context.dev's corresponding request settings. Set mapping request parameters
-through `mapOptions`. The tool rejects `clientOptions.defaultQuery`.
+`zdr` to use Context.dev's corresponding request settings.
 See the [Context.dev Map API reference](https://docs.context.dev/api-reference/web-scraping/map).
 
 ## Website crawling
@@ -156,9 +154,6 @@ at 20,000 Unicode code points by default. Pages share the budget in response ord
 A page's `truncated` flag indicates that its Markdown was shortened. Page metadata
 is still available after the Markdown budget is exhausted.
 
-Set crawl parameters through `crawlOptions`. The tool rejects `clientOptions.defaultQuery`,
-query strings and fragments in the API base URL, and `fetchOptions` overrides for
-`body`, `headers`, `method`, and `signal`. Use `clientOptions.defaultHeaders` for API headers.
 See the [Context.dev Crawl API reference](https://docs.context.dev/api-reference/web-scraping/crawl).
 
 ## Document parsing
@@ -207,9 +202,6 @@ The tool returns `{ markdown, type, truncated }`. The `type` is the format Conte
 used to parse the file. `maxCharacters` is a positive integer that defaults to 20,000
 Unicode code points. `truncated` indicates that the tool shortened the returned Markdown.
 
-Set parse parameters through `parseOptions`. The tool rejects `clientOptions.defaultQuery`,
-query strings and fragments in the API base URL, and `fetchOptions` overrides for
-`body`, `headers`, `method`, and `signal`. Use `clientOptions.defaultHeaders` for API headers.
 [Context.dev Parse API reference](https://docs.context.dev/api-reference/utility/parse)
 
 ## Documentation
