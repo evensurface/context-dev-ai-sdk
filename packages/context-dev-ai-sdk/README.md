@@ -19,15 +19,26 @@ import { contextSearch } from "@evensurface/context-dev-ai-sdk"
 const search = contextSearch({
   searchOptions: {
     limit: 5,
-    index: { includeDomains: ["typescriptlang.org"], highlights: {} },
+    index: { includeDomains: ["typescriptlang.org"] },
   },
 })
 ```
 
-Register `search` in the AI SDK `tools` object. `contextSearch()` searches the web with a default
-limit of five results. Set `clientOptions` for native Context.dev client settings such as `apiKey`,
-`timeout`, and `maxRetries`. Context.dev resolves `CONTEXT_DEV_API_KEY` and applies its own client
-defaults. To cancel a search, pass `abortSignal` to the AI SDK call.
+Register `search` in the AI SDK `tools` object. The model supplies `{ query }`. The default
+limit is five results. Pass `abortSignal` to the AI SDK call to cancel a search.
+
+You can try this example without a key. [Keyless web search](https://docs.context.dev/keyless)
+is rate limited and supports up to 10 results with `includeDomains`, `excludeDomains`, `date`,
+and `languages` filters. For production or advanced options such as highlights, more than
+10 results, or swarm deduplication, set `CONTEXT_DEV_API_KEY` or `clientOptions.apiKey`.
+Set `searchOptions.index.highlights` to `{}` for relevant passages. [Highlights cost
+extra](https://docs.context.dev/api-reference/web-scraping/search).
+
+All five tools accept native client settings such as `timeout`, `maxRetries`, and
+`defaultHeaders` through `clientOptions`. Configure the tools before registering them.
+Changes to request parameters after construction do not affect existing tools.
+Keep query strings and fragments out of the API base URL. The tools reserve
+`fetchOptions.body`, `headers`, `method`, and `signal` for the generated request.
 
 ## Webpage scraping
 

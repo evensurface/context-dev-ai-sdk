@@ -37,6 +37,7 @@ it("sends raw file bytes and only the supported native query parameters", async 
   parseOptions.pdf.end = 10
   parseOptions.tags.push("extra")
   parseOptions.ocr = false
+  Reflect.set(parseOptions, "zdr", "enabled")
   await expect(parse.execute({}, executionOptions)).resolves.toStrictEqual({
     markdown: "# Parsed",
     type: "pdf",

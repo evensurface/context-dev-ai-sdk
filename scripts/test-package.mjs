@@ -1,5 +1,5 @@
-import { execFileSync } from "node:child_process"
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { execFileSync, execSync } from "node:child_process"
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
@@ -18,14 +18,31 @@ const packageSpecifier = JSON.stringify(packageJson.name)
 const tsc = fileURLToPath(
   new URL("../packages/context-dev-ai-sdk/node_modules/typescript/bin/tsc", import.meta.url),
 )
-const consumer = mkdtempSync(join(tmpdir(), "context-dev-ai-sdk-smoke-"))
+const { packageManager } = JSON.parse(
+  readFileSync(new URL("../package.json", import.meta.url), "utf8"),
+)
 
-try {
+for (const manager of ["npm", "pnpm"]) {
+  const consumer = mkdtempSync(join(tmpdir(), "context-dev-ai-sdk-smoke-"))
+  try {
+    testPackage(consumer, manager)
+  } finally {
+    rmSync(consumer, { recursive: true, force: true })
+  }
+}
+
+function testPackage(consumer, manager) {
   const options = { cwd: consumer, stdio: "inherit" }
+  copyFileSync(resolve(tarball), join(consumer, "sdk.tgz"))
   writeFileSync(
     join(consumer, "package.json"),
     JSON.stringify({
       private: true,
+      ...(manager === "pnpm" && { packageManager }),
+      dependencies: {
+        [packageJson.name]: "file:./sdk.tgz",
+        ai: packageJson.peerDependencies.ai,
+      },
       devDependencies: {
         "@types/json-schema": "^7.0.15",
         "@types/node": "^22.0.0",
@@ -36,29 +53,51 @@ try {
   const installEnv = Object.fromEntries(
     Object.entries(process.env).filter(([name]) => !name.toLowerCase().startsWith("npm_config_")),
   )
-  execFileSync(
-    process.execPath,
-    [
-      npm,
-      "install",
-      "--ignore-scripts",
-      "--no-audit",
-      "--no-fund",
-      "--no-package-lock",
-      "--cache",
-      join(consumer, ".npm-cache"),
-      resolve(tarball),
-    ],
-    { ...options, env: installEnv },
-  )
+  if (manager === "pnpm") {
+    // Keep transitive SDK types out of the consumer's direct dependencies.
+    writeFileSync(join(consumer, "pnpm-workspace.yaml"), "nodeLinker: isolated\n")
+    execSync("pnpm install --ignore-scripts", { ...options, env: installEnv })
+  } else {
+    execFileSync(
+      process.execPath,
+      [
+        npm,
+        "install",
+        "--ignore-scripts",
+        "--no-audit",
+        "--no-fund",
+        "--no-package-lock",
+        "--cache",
+        join(consumer, ".npm-cache"),
+      ],
+      { ...options, env: installEnv },
+    )
+  }
+
+  const readme = readFileSync(join(consumer, "node_modules", packageJson.name, "README.md"), "utf8")
+  const searchExample = readme.match(/## Web search\s+```ts\s+([\s\S]*?)```/)?.[1]
+  if (!searchExample) throw new Error("Missing introductory search example")
 
   execFileSync(
     process.execPath,
     [
       "--input-type=module",
       "-e",
-      `import { strictEqual } from "node:assert"
+      `import { deepStrictEqual, strictEqual } from "node:assert"
        import { contextCrawl, contextMap, contextParse, contextScrape } from ${packageSpecifier}
+       delete process.env.CONTEXT_DEV_API_KEY
+       delete process.env.CONTEXT_DEV_CUSTOM_HEADERS
+       let request
+       globalThis.fetch = async (_url, init) => {
+         request = init
+         return Response.json({ results: [] })
+       }
+       ${searchExample}
+       await search.execute({ query: "TypeScript" }, { toolCallId: "example", messages: [], context: {} })
+       strictEqual(new Headers(request.headers).has("authorization"), false)
+       deepStrictEqual(JSON.parse(request.body), {
+         query: "TypeScript", limit: 5, index: { id: "web", includeDomains: ["typescriptlang.org"] }
+       })
        strictEqual(typeof contextCrawl({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
        strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")
        strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
@@ -75,7 +114,8 @@ try {
        const { extname } = require("node:path")
        const entry = require.resolve(${packageSpecifier})
        strictEqual(extname(entry), ".cjs", "Expected require() to resolve the CommonJS build")
-       const { contextCrawl, contextMap, contextParse, contextScrape } = require(${packageSpecifier})
+       const { contextCrawl, contextMap, contextParse, contextScrape, contextSearch } = require(${packageSpecifier})
+       strictEqual(typeof contextSearch({ clientOptions: { apiKey: null } }).execute, "function")
        strictEqual(typeof contextCrawl({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
        strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")
        strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
@@ -86,7 +126,9 @@ try {
 
   writeFileSync(
     join(consumer, "import.mts"),
-    `import { contextCrawl, type ContextCrawlOptions, contextMap, type ContextMapOptions, contextParse, type ContextParseOptions, contextScrape, type ContextScrapeOptions } from ${packageSpecifier}
+    `import { contextCrawl, type ContextCrawlOptions, contextMap, type ContextMapOptions, contextParse, type ContextParseOptions, contextScrape, type ContextScrapeOptions, contextSearch, type ContextSearchOptions } from ${packageSpecifier}
+const searchOptions: ContextSearchOptions = { searchOptions: { index: { languages: ["en"] } } }
+export const search = contextSearch(searchOptions)
 const options: ContextScrapeOptions = { maxCharacters: 100 }
 const mapOptions: ContextMapOptions = { mapOptions: { maxLinks: 5, urlRegex: "/docs/" } }
 const crawlOptions: ContextCrawlOptions = { crawlOptions: { maxPages: 3, maxDepth: 1 } }
@@ -102,6 +144,8 @@ export const map = contextMap(mapOptions)\n`,
   writeFileSync(
     join(consumer, "require.cts"),
     `import sdk = require(${packageSpecifier})
+const searchOptions: sdk.ContextSearchOptions = { searchOptions: { limit: 3 } }
+export const search = sdk.contextSearch(searchOptions)
 const options: sdk.ContextScrapeOptions = {
   scrapeOptions: {
     formats: { html: true, json: true },
@@ -130,13 +174,12 @@ export const map = sdk.contextMap(mapOptions)\n`,
       "--strict",
       "--types",
       "node",
-      "--noEmit",
+      "--declaration",
+      "--emitDeclarationOnly",
       "import.mts",
       "require.cts",
     ],
     options,
   )
-  console.log("Package smoke test passed for ESM, CommonJS, and TypeScript declarations.")
-} finally {
-  rmSync(consumer, { recursive: true, force: true })
+  console.log(`${manager} consumer passed ESM, CommonJS, and TypeScript declaration emission.`)
 }

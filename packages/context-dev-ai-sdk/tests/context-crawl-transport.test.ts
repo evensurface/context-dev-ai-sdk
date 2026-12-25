@@ -39,7 +39,7 @@ it("posts only supported crawl parameters through the native SDK", async () => {
     zdr: "enabled",
   } satisfies ContextCrawlOptions["crawlOptions"]
   const crawlOptions = {
-    ...supportedOptions,
+    ...structuredClone(supportedOptions),
     url: "https://example.net",
     formats: { html: true },
     customProxy: { host: "proxy.example.com", port: 8080 },
@@ -54,6 +54,13 @@ it("posts only supported crawl parameters through the native SDK", async () => {
   if (!crawl.execute) throw new Error("Crawl tool is not executable")
 
   Reflect.set(crawlOptions, "maxPages", 1000)
+  Reflect.set(crawlOptions, "zdr", "disabled")
+  crawlOptions.policies.pop()
+  crawlOptions.tags.push("other")
+  crawlOptions.excludeSelectors.pop()
+  crawlOptions.sourcePreference.reverse()
+  crawlOptions.pdf.end = 20
+  crawlOptions.timeoutOpts.milliseconds = 1000
   await expect(crawl.execute(input, executionOptions)).resolves.toStrictEqual(emptyResponse)
 
   expect(fetch).toHaveBeenCalledTimes(1)

@@ -1,8 +1,8 @@
 import { type Tool, tool } from "ai"
-import ContextDev, { type ClientOptions } from "context.dev"
+import type { ClientOptions, ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { snapshotDefaultHeaders } from "../default-headers.js"
+import { createClient } from "../client.js"
 
 const mapInputSchema = z.object({
   domain: z
@@ -39,7 +39,7 @@ export type ContextMapOptions = {
 
 type ContextMapInput = z.infer<typeof mapInputSchema>
 
-type ContextMapOutput = Pick<MapResponse, "domain" | "partial"> & {
+export type ContextMapOutput = Pick<MapResponse, "domain" | "partial"> & {
   urls: Pick<MapResponse["urls"][number], "url" | "title" | "description">[]
 }
 
@@ -57,45 +57,31 @@ export function contextMap({
     mapOptions?.maxLinks === undefined ? 20 : mapOptions.maxLinks,
   )
 
-  // Snapshot fetch options because the SDK would let an untyped signal override request cancellation.
-  const fetchOptions = clientOptions?.fetchOptions && { ...clientOptions.fetchOptions }
-  if (fetchOptions && "signal" in fetchOptions) {
-    throw new TypeError(
-      "Pass cancellation through the AI SDK abortSignal instead of fetchOptions.signal",
-    )
-  }
-  const defaultHeaders = snapshotDefaultHeaders(clientOptions?.defaultHeaders)
-  const client = new ContextDev(
-    defaultHeaders || fetchOptions
-      ? { ...clientOptions, defaultHeaders, fetchOptions }
-      : clientOptions,
-  )
+  const client = createClient(clientOptions)
+
+  const timeoutOpts = mapOptions?.timeoutOpts
+  const params = structuredClone({
+    excludeUrlRegex: mapOptions?.excludeUrlRegex,
+    includeSubdomains: mapOptions?.includeSubdomains,
+    maxAgeMs: mapOptions?.maxAgeMs,
+    maxLinks,
+    policies: mapOptions?.policies,
+    search: mapOptions?.search,
+    sitemapUrl: mapOptions?.sitemapUrl,
+    tags: mapOptions?.tags,
+    timeoutOpts: timeoutOpts && {
+      milliseconds: timeoutOpts.milliseconds,
+      behavior: timeoutOpts.behavior,
+    },
+    urlRegex: mapOptions?.urlRegex,
+    zdr: mapOptions?.zdr,
+  } satisfies Omit<MapParams, "domain">)
 
   return tool({
     description: "Discover URLs on a website and return available page titles and descriptions.",
     inputSchema: mapInputSchema,
     execute: async ({ domain }, { abortSignal }) => {
-      const timeoutOpts = mapOptions?.timeoutOpts
-      const response = await client.web.mapUrls(
-        {
-          domain,
-          excludeUrlRegex: mapOptions?.excludeUrlRegex,
-          includeSubdomains: mapOptions?.includeSubdomains,
-          maxAgeMs: mapOptions?.maxAgeMs,
-          maxLinks,
-          policies: mapOptions?.policies,
-          search: mapOptions?.search,
-          sitemapUrl: mapOptions?.sitemapUrl,
-          tags: mapOptions?.tags,
-          timeoutOpts: timeoutOpts && {
-            milliseconds: timeoutOpts.milliseconds,
-            behavior: timeoutOpts.behavior,
-          },
-          urlRegex: mapOptions?.urlRegex,
-          zdr: mapOptions?.zdr,
-        },
-        { signal: abortSignal },
-      )
+      const response = await client.web.mapUrls({ domain, ...params }, { signal: abortSignal })
 
       return {
         domain: response.domain,

@@ -16,6 +16,8 @@ it("sends only supported query parameters to the native map endpoint", async () 
     customProxy: { host: "proxy.example.com", port: 8080 },
     includeSubdomains: false,
     maxAgeMs: 0,
+    policies: ["policy"],
+    zdr: "enabled" as const,
     tags: ["research", "docs"],
     timeoutOpts: { milliseconds: 5000, behavior: "return-partial" as const, extra: true },
     urlRegex: "/docs/",
@@ -25,6 +27,12 @@ it("sends only supported query parameters to the native map endpoint", async () 
     throw new Error("Map tool is not executable")
   }
 
+  mapOptions.policies.pop()
+  mapOptions.tags.pop()
+  mapOptions.urlRegex = "/blog/"
+  mapOptions.timeoutOpts.milliseconds = 1000
+  Reflect.set(mapOptions, "zdr", "disabled")
+  Reflect.set(mapOptions, "maxLinks", 100)
   await map.execute(input, executionOptions)
 
   expect(fetch).toHaveBeenCalledTimes(1)
@@ -37,6 +45,8 @@ it("sends only supported query parameters to the native map endpoint", async () 
     includeSubdomains: "false",
     maxAgeMs: "0",
     maxLinks: "20",
+    policies: "policy",
+    zdr: "enabled",
     tags: "research,docs",
     "timeoutOpts[milliseconds]": "5000",
     "timeoutOpts[behavior]": "return-partial",

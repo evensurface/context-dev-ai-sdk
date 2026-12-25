@@ -1,8 +1,8 @@
 import { type Tool, tool } from "ai"
-import ContextDev, { type ClientOptions } from "context.dev"
+import type { ClientOptions, ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { snapshotDefaultHeaders } from "../default-headers.js"
+import { createClient } from "../client.js"
 
 const crawlInputSchema = z.object({
   url: z.url({ protocol: /^https?$/ }).describe("The public HTTP or HTTPS URL to start crawling."),
@@ -44,7 +44,7 @@ export type ContextCrawlOptions = {
 
 type ContextCrawlInput = z.infer<typeof crawlInputSchema>
 type CrawlPage = CrawlResponse["results"][number]
-type ContextCrawlOutput = Pick<CrawlResponse, "metadata" | "partial"> & {
+export type ContextCrawlOutput = Pick<CrawlResponse, "metadata" | "partial"> & {
   results: (Pick<CrawlPage, "markdown"> & {
     metadata: Pick<
       CrawlPage["metadata"],
@@ -80,67 +80,49 @@ export function contextCrawl({
     )
   }
 
-  // The SDK spreads fetchOptions after the generated request. Keep those fields reserved.
-  const fetchOptions = clientOptions?.fetchOptions && { ...clientOptions.fetchOptions }
-  for (const key of ["body", "headers", "method", "signal"]) {
-    if (fetchOptions && key in fetchOptions) {
-      throw new TypeError(`Unsupported clientOptions.fetchOptions.${key}`)
-    }
-  }
-  const defaultHeaders = snapshotDefaultHeaders(clientOptions?.defaultHeaders)
-  const client = new ContextDev(
-    defaultHeaders || fetchOptions
-      ? { ...clientOptions, defaultHeaders, fetchOptions }
-      : clientOptions,
-  )
-  // The SDK appends the endpoint path to baseURL and includes any resulting query parameters.
-  if (/[?#]/.test(client.baseURL)) {
-    throw new TypeError("The Context.dev base URL must be free of query parameters and fragments")
-  }
+  const client = createClient(clientOptions)
+
+  const pdf = crawlOptions?.pdf
+  const timeoutOpts = crawlOptions?.timeoutOpts
+  const params = structuredClone({
+    country: crawlOptions?.country,
+    excludeSelectors: crawlOptions?.excludeSelectors,
+    excludeUrlRegex: crawlOptions?.excludeUrlRegex,
+    followSubdomains: crawlOptions?.followSubdomains,
+    includeFrames: crawlOptions?.includeFrames,
+    includeImages: crawlOptions?.includeImages,
+    includeLinks: crawlOptions?.includeLinks,
+    includeSelectors: crawlOptions?.includeSelectors,
+    maxAgeMs: crawlOptions?.maxAgeMs,
+    maxDepth: crawlOptions?.maxDepth,
+    maxPages,
+    pdf: pdf && {
+      end: pdf.end,
+      ocr: pdf.ocr,
+      shouldParse: pdf.shouldParse,
+      start: pdf.start,
+    },
+    policies: crawlOptions?.policies,
+    settleAnimations: crawlOptions?.settleAnimations,
+    shortenBase64Images: crawlOptions?.shortenBase64Images,
+    sourcePreference: crawlOptions?.sourcePreference,
+    stopAfterMs: crawlOptions?.stopAfterMs,
+    tags: crawlOptions?.tags,
+    timeoutOpts: timeoutOpts && {
+      milliseconds: timeoutOpts.milliseconds,
+      behavior: timeoutOpts.behavior,
+    },
+    urlRegex: crawlOptions?.urlRegex,
+    useMainContentOnly: crawlOptions?.useMainContentOnly ?? true,
+    waitForMs: crawlOptions?.waitForMs,
+    zdr: crawlOptions?.zdr,
+  } satisfies Omit<CrawlParams, "url">)
 
   return tool({
     description: "Crawl related public webpages from a starting URL and return their Markdown.",
     inputSchema: crawlInputSchema,
     execute: async ({ url }, { abortSignal }) => {
-      const pdf = crawlOptions?.pdf
-      const timeoutOpts = crawlOptions?.timeoutOpts
-      const response = await client.web.webCrawlMd(
-        {
-          url,
-          country: crawlOptions?.country,
-          excludeSelectors: crawlOptions?.excludeSelectors,
-          excludeUrlRegex: crawlOptions?.excludeUrlRegex,
-          followSubdomains: crawlOptions?.followSubdomains,
-          includeFrames: crawlOptions?.includeFrames,
-          includeImages: crawlOptions?.includeImages,
-          includeLinks: crawlOptions?.includeLinks,
-          includeSelectors: crawlOptions?.includeSelectors,
-          maxAgeMs: crawlOptions?.maxAgeMs,
-          maxDepth: crawlOptions?.maxDepth,
-          maxPages,
-          pdf: pdf && {
-            end: pdf.end,
-            ocr: pdf.ocr,
-            shouldParse: pdf.shouldParse,
-            start: pdf.start,
-          },
-          policies: crawlOptions?.policies,
-          settleAnimations: crawlOptions?.settleAnimations,
-          shortenBase64Images: crawlOptions?.shortenBase64Images,
-          sourcePreference: crawlOptions?.sourcePreference,
-          stopAfterMs: crawlOptions?.stopAfterMs,
-          tags: crawlOptions?.tags,
-          timeoutOpts: timeoutOpts && {
-            milliseconds: timeoutOpts.milliseconds,
-            behavior: timeoutOpts.behavior,
-          },
-          urlRegex: crawlOptions?.urlRegex,
-          useMainContentOnly: crawlOptions?.useMainContentOnly ?? true,
-          waitForMs: crawlOptions?.waitForMs,
-          zdr: crawlOptions?.zdr,
-        },
-        { signal: abortSignal },
-      )
+      const response = await client.web.webCrawlMd({ url, ...params }, { signal: abortSignal })
 
       let remainingCharacters = characterLimit
       return {

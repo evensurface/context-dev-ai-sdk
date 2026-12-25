@@ -1,8 +1,8 @@
 import { type Tool, tool } from "ai"
-import ContextDev, { type ClientOptions } from "context.dev"
+import type { ClientOptions, ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { snapshotDefaultHeaders } from "../default-headers.js"
+import { createClient } from "../client.js"
 
 const scrapeInputSchema = z.object({
   url: z.url({ protocol: /^https?$/ }).describe("The public HTTP or HTTPS webpage URL to read."),
@@ -56,7 +56,7 @@ type ScrapeJsonResult =
     >)
   | ScrapeFailure
 
-type ContextScrapeOutput = {
+export type ContextScrapeOutput = {
   url: string
   title?: string
   markdown?: ScrapeTextResult
@@ -120,7 +120,7 @@ export function contextScrape({
   }
   sharedParams.mainContentOnly ??= true
 
-  const jsonParams = structuredClone(scrapeOptions?.jsonParams)
+  const jsonParams = scrapeOptions?.jsonParams
   const jsonSchema = jsonParams?.schema
   if (
     formats.json &&
@@ -131,20 +131,21 @@ export function contextScrape({
     )
   }
 
-  // Snapshot fetch options because the SDK would let an untyped signal override request cancellation.
-  const fetchOptions = clientOptions?.fetchOptions && { ...clientOptions.fetchOptions }
-  if (fetchOptions && "signal" in fetchOptions) {
-    throw new TypeError(
-      "Pass cancellation through the AI SDK abortSignal instead of fetchOptions.signal",
-    )
-  }
+  const client = createClient(clientOptions)
 
-  const defaultHeaders = snapshotDefaultHeaders(clientOptions?.defaultHeaders)
-  const client = new ContextDev(
-    defaultHeaders || fetchOptions
-      ? { ...clientOptions, defaultHeaders, fetchOptions }
-      : clientOptions,
-  )
+  const params = structuredClone({
+    formats,
+    // Keep text outputs if a keyless request cannot extract JSON.
+    ...(formats.json && (formats.markdown || formats.html) && { allowPartialFormats: true }),
+    jsonParams,
+    markdownParams: scrapeOptions?.markdownParams,
+    maxAgeMs: scrapeOptions?.maxAgeMs,
+    policies: scrapeOptions?.policies,
+    sharedParams,
+    tags: scrapeOptions?.tags,
+    timeoutOpts: scrapeOptions?.timeoutOpts,
+    zdr: scrapeOptions?.zdr,
+  } satisfies Omit<ScrapeParams, "url">)
 
   return tool({
     description: "Read a public webpage and return its content in the configured formats.",
@@ -152,23 +153,7 @@ export function contextScrape({
     inputSchema: scrapeInputSchema,
 
     execute: async ({ url }, { abortSignal }) => {
-      const response = await client.web.scrape(
-        {
-          url,
-          formats,
-          // Keep text outputs if a keyless request cannot extract JSON.
-          ...(formats.json && (formats.markdown || formats.html) && { allowPartialFormats: true }),
-          jsonParams,
-          markdownParams: scrapeOptions?.markdownParams,
-          maxAgeMs: scrapeOptions?.maxAgeMs,
-          policies: scrapeOptions?.policies,
-          sharedParams,
-          tags: scrapeOptions?.tags,
-          timeoutOpts: scrapeOptions?.timeoutOpts,
-          zdr: scrapeOptions?.zdr,
-        },
-        { signal: abortSignal },
-      )
+      const response = await client.web.scrape({ url, ...params }, { signal: abortSignal })
 
       const outputs = {
         ...(formats.markdown && {

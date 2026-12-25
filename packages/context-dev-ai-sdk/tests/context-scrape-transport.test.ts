@@ -45,6 +45,37 @@ it.each([
   expect(await request()).toMatchObject({ sharedParams: { mainContentOnly: expected } })
 })
 
+it("captures nested scrape settings and the selected formats at creation", async () => {
+  const scrapeOptions = {
+    formats: { markdown: true },
+    sharedParams: {
+      includeSelectors: ["article"],
+      parsers: { pdf: { endPage: 3 } },
+    },
+    markdownParams: { sourcePreference: ["markdown-direct"] },
+    policies: ["policy"],
+    tags: ["test"],
+    timeoutOpts: { milliseconds: 5000 },
+    zdr: "enabled",
+  } satisfies ContextScrapeOptions["scrapeOptions"]
+  const original = structuredClone(scrapeOptions)
+  const request = createScrapeRequest(scrapeOptions)
+
+  Reflect.set(scrapeOptions.formats, "html", true)
+  scrapeOptions.sharedParams.includeSelectors.push("footer")
+  scrapeOptions.sharedParams.parsers.pdf.endPage = 10
+  scrapeOptions.markdownParams.sourcePreference.pop()
+  scrapeOptions.policies.pop()
+  scrapeOptions.tags.pop()
+  scrapeOptions.timeoutOpts.milliseconds = 1000
+  Reflect.set(scrapeOptions, "zdr", "disabled")
+  expect(await request()).toStrictEqual({
+    ...original,
+    url: "https://example.com",
+    sharedParams: { ...original.sharedParams, mainContentOnly: true },
+  })
+})
+
 it("snapshots JSON extraction options and their nested schema before sending the request", async () => {
   const schema = { type: "object", properties: { heading: { type: "string" } } }
   const jsonParams = { schema, instructions: "Read the heading." }

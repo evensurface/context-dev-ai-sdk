@@ -31,7 +31,8 @@ pnpm build
 ```
 
 After building, run `pnpm run pack`, then pass the tarball path printed by that command to
-`npm run test:package -- <tarball>`.
+`npm run test:package -- <tarball>`. This installs the tarball in separate npm and pnpm
+consumers and checks ESM, CommonJS, and declaration generation for all five tools.
 
 To publish a release, add a changeset with `pnpm changeset`, then run `pnpm version-packages` and `pnpm release` after the version bump has been committed.
 

@@ -1,8 +1,8 @@
 import { type Tool, tool } from "ai"
-import ContextDev, { type ClientOptions } from "context.dev"
+import type { ClientOptions, ContextDev } from "context.dev"
 import { z } from "zod"
 
-import { snapshotDefaultHeaders } from "../default-headers.js"
+import { createClient } from "../client.js"
 
 const parseInputSchema = z.strictObject({})
 const maxFileBytes = 50 * 1024 * 1024
@@ -32,7 +32,7 @@ export type ContextParseOptions = {
 }
 
 type ContextParseInput = z.infer<typeof parseInputSchema>
-type ContextParseOutput = Pick<ParseResponse, "markdown" | "type"> & { truncated: boolean }
+export type ContextParseOutput = Pick<ParseResponse, "markdown" | "type"> & { truncated: boolean }
 
 export function contextParse(
   options: ContextParseOptions,
@@ -55,23 +55,7 @@ export function contextParse(
     )
   }
 
-  // The SDK spreads fetch options after constructing the binary request.
-  const fetchOptions = clientOptions?.fetchOptions && { ...clientOptions.fetchOptions }
-  for (const key of ["body", "headers", "method", "signal"]) {
-    if (fetchOptions && key in fetchOptions) {
-      throw new TypeError(`Unsupported clientOptions.fetchOptions.${key}`)
-    }
-  }
-
-  const defaultHeaders = snapshotDefaultHeaders(clientOptions?.defaultHeaders)
-  const client = new ContextDev(
-    defaultHeaders || fetchOptions
-      ? { ...clientOptions, defaultHeaders, fetchOptions }
-      : clientOptions,
-  )
-  if (/[?#]/.test(client.baseURL)) {
-    throw new TypeError("The Context.dev base URL must be free of query parameters and fragments")
-  }
+  const client = createClient(clientOptions)
 
   const pdf = parseOptions?.pdf
   const tags = parseOptions?.tags
