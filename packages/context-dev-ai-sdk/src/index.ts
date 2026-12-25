@@ -7,6 +7,10 @@ export {
   contextMap,
 } from "./tools/context-map.js"
 export {
+  type ContextParseOptions,
+  contextParse,
+} from "./tools/context-parse.js"
+export {
   type ContextScrapeOptions,
   contextScrape,
 } from "./tools/context-scrape.js"

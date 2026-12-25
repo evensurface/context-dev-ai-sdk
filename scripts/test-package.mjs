@@ -58,10 +58,11 @@ try {
       "--input-type=module",
       "-e",
       `import { strictEqual } from "node:assert"
-       import { contextCrawl, contextMap, contextScrape } from ${packageSpecifier}
+       import { contextCrawl, contextMap, contextParse, contextScrape } from ${packageSpecifier}
        strictEqual(typeof contextCrawl({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
        strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")
-       strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")`,
+       strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
+       strictEqual(typeof contextParse({ file: new File(["fixture"], "fixture.txt"), clientOptions: { apiKey: "test-api-key" } }).execute, "function")`,
     ],
     options,
   )
@@ -74,21 +75,27 @@ try {
        const { extname } = require("node:path")
        const entry = require.resolve(${packageSpecifier})
        strictEqual(extname(entry), ".cjs", "Expected require() to resolve the CommonJS build")
-       const { contextCrawl, contextMap, contextScrape } = require(${packageSpecifier})
+       const { contextCrawl, contextMap, contextParse, contextScrape } = require(${packageSpecifier})
        strictEqual(typeof contextCrawl({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
        strictEqual(typeof contextScrape({ clientOptions: { apiKey: null } }).execute, "function")
-       strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")`,
+       strictEqual(typeof contextMap({ clientOptions: { apiKey: "test-api-key" } }).execute, "function")
+       strictEqual(typeof contextParse({ file: new File(["fixture"], "fixture.txt"), clientOptions: { apiKey: "test-api-key" } }).execute, "function")`,
     ],
     options,
   )
 
   writeFileSync(
     join(consumer, "import.mts"),
-    `import { contextCrawl, type ContextCrawlOptions, contextMap, type ContextMapOptions, contextScrape, type ContextScrapeOptions } from ${packageSpecifier}
+    `import { contextCrawl, type ContextCrawlOptions, contextMap, type ContextMapOptions, contextParse, type ContextParseOptions, contextScrape, type ContextScrapeOptions } from ${packageSpecifier}
 const options: ContextScrapeOptions = { maxCharacters: 100 }
 const mapOptions: ContextMapOptions = { mapOptions: { maxLinks: 5, urlRegex: "/docs/" } }
 const crawlOptions: ContextCrawlOptions = { crawlOptions: { maxPages: 3, maxDepth: 1 } }
+const parseOptions: ContextParseOptions = {
+  file: new File(["fixture"], "fixture.txt"),
+  parseOptions: { extension: "txt" },
+}
 export const crawl = contextCrawl(crawlOptions)
+export const parse = contextParse(parseOptions)
 export const scrape = contextScrape(options)
 export const map = contextMap(mapOptions)\n`,
   )
@@ -105,7 +112,12 @@ const mapOptions: sdk.ContextMapOptions = { mapOptions: { includeSubdomains: tru
 const crawlOptions: sdk.ContextCrawlOptions = {
   crawlOptions: { pdf: { shouldParse: false }, timeoutOpts: { milliseconds: 20_000 } },
 }
+const parseOptions: sdk.ContextParseOptions = {
+  file: new File(["fixture"], "fixture.pdf"),
+  parseOptions: { extension: "pdf", pdf: { start: 1, end: 2 } },
+}
 export const crawl = sdk.contextCrawl(crawlOptions)
+export const parse = sdk.contextParse(parseOptions)
 export const scrape = sdk.contextScrape(options)
 export const map = sdk.contextMap(mapOptions)\n`,
   )

@@ -1,8 +1,8 @@
 # @evensurface/context-dev-ai-sdk
 
 An independently maintained TypeScript integration for Context.dev and Vercel AI SDK. It
-provides native, type-safe tools for web search, webpage scraping, website mapping, and
-Markdown crawling using the official Context.dev SDK.
+provides native, type-safe tools for web search, webpage scraping, website mapping,
+Markdown crawling, and file parsing using the official Context.dev SDK.
 
 The project is in early development and is not an official Context.dev or Vercel package.
 
@@ -149,6 +149,57 @@ Set crawl parameters through `crawlOptions`. The tool rejects `clientOptions.def
 query strings and fragments in the API base URL, and `fetchOptions` overrides for
 `body`, `headers`, `method`, and `signal`. Use `clientOptions.defaultHeaders` for API headers.
 See the [Context.dev Crawl API reference](https://docs.context.dev/api-reference/web-scraping/crawl).
+
+## Document parsing
+
+```ts
+import { contextParse } from "@evensurface/context-dev-ai-sdk"
+
+const parse = contextParse({
+  file: uploadedFile,
+  parseOptions: { extension: "pdf", ocr: true },
+})
+```
+
+Register `parse` in the AI SDK `tools` object. The model calls the tool with `{}`.
+Supply a non-empty Web API `File` from your application, such as a validated form
+upload, up to 50 MiB (52,428,800 bytes). If your application starts with bytes, use
+`toFile` from `context.dev` to create the `File` before registering the tool.
+
+The Context.dev SDK sends the original bytes as `application/octet-stream`. Set
+`parseOptions.extension` to the known format as a hint, especially for ambiguous
+files such as CSV. Context.dev handles file identification and conversion. Supported
+formats include PDF, Word, Excel, PowerPoint, HTML, archives such as WARC, text,
+source code, and images. [Context.dev supported formats](https://docs.context.dev/parse/formats)
+
+`ContextParseOptions` accepts these developer-controlled `parseOptions`.
+
+| Option | Purpose |
+| --- | --- |
+| `extension` | File format hint, such as `pdf`, `docx`, `csv`, or `png` |
+| `ocr`, `forceOcr` | Read scanned pages or images, or force OCR across PDF pages |
+| `pdf` | Select a PDF page range with `{ start, end }`, using one-based page numbers |
+| `includeNumberedPages` | Add original PDF page markers to the Markdown |
+| `describeFigures` | Describe figures in PDFs |
+| `includeImages`, `includeLinks` | Control image references and link URLs in the Markdown |
+| `shortenBase64Images` | Shorten inline image data |
+| `useMainContentOnly` | Extract main content from HTML-like files |
+| `tags` | Label the request for usage and logs |
+| `zdr` | Set zero data retention to `"enabled"` or `"disabled"`, subject to organization support |
+
+Parse requires a Context.dev API key from `CONTEXT_DEV_API_KEY` or
+`clientOptions.apiKey`. Calling Parse consumes credits, and OCR and figure
+descriptions can add per-page charges. Pass `abortSignal` to the AI SDK call to
+cancel the request. Context.dev SDK errors propagate to the AI SDK.
+
+The tool returns `{ markdown, type, truncated }`. The `type` is the format Context.dev
+used to parse the file. `maxCharacters` is a positive integer that defaults to 20,000
+Unicode code points. `truncated` indicates that the tool shortened the returned Markdown.
+
+Set parse parameters through `parseOptions`. The tool rejects `clientOptions.defaultQuery`,
+query strings and fragments in the API base URL, and `fetchOptions` overrides for
+`body`, `headers`, `method`, and `signal`. Use `clientOptions.defaultHeaders` for API headers.
+[Context.dev Parse API reference](https://docs.context.dev/api-reference/utility/parse)
 
 ## Documentation
 

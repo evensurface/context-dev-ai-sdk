@@ -2,10 +2,13 @@
 
 `@evensurface/context-dev-ai-sdk` is an independently maintained TypeScript integration for
 Context.dev and Vercel AI SDK. It provides native, type-safe tools for web search, webpage
-scraping, website mapping, and Markdown crawling using the official Context.dev SDK.
+scraping, website mapping, Markdown crawling, and file parsing using the official Context.dev SDK.
 
 See the [package README](packages/context-dev-ai-sdk/README.md) for usage examples for
-`contextSearch()`, `contextScrape()`, `contextMap()`, and `contextCrawl()`.
+`contextSearch()`, `contextScrape()`, `contextMap()`, `contextCrawl()`, and `contextParse()`.
+
+`contextParse()` converts an application-provided `File` of up to 50 MiB into Markdown
+using developer-configured parsing options. See [document parsing](packages/context-dev-ai-sdk/README.md#document-parsing).
 
 The project is in early development and is not an official Context.dev or Vercel package.
 
