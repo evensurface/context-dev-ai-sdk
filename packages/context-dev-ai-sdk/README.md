@@ -1,17 +1,89 @@
-# @evensurface/context-dev-ai-sdk
 
-An independently maintained TypeScript integration for Context.dev and Vercel AI SDK. It
-provides native, type-safe tools for web search, webpage scraping, website mapping,
-Markdown crawling, and file parsing using the official Context.dev SDK.
+# Context.dev AI SDK
 
-The project is in early development and is not an official Context.dev or Vercel package.
+Web search, scraping, mapping, crawling, and document parsing tools for the [Vercel AI SDK](https://ai-sdk.dev/docs), powered by [Context.dev](https://context.dev).
 
-The package requires Node.js 22.12 or newer and AI SDK 7.1.20 or later in the 7.x series.
-If your project checks third-party declarations, install `@types/node` and
-`@types/json-schema` for the AI SDK types. Include `node` in `compilerOptions.types`
-when your TypeScript configuration uses an explicit types list or disables automatic inclusion.
+A community-built integration for AI agents and applications that need access to web content and documents.
+
+## Installation
+
+```bash
+npm install @evensurface/context-dev-ai-sdk ai
+```
+
+```bash
+pnpm add @evensurface/context-dev-ai-sdk ai
+```
+
+```bash
+yarn add @evensurface/context-dev-ai-sdk ai
+```
+
+```bash
+bun add @evensurface/context-dev-ai-sdk ai
+```
+
+**Requirements:** Node.js 22.12+ and AI SDK 7.x (>=7.1.20).
+
+## Authentication
+
+Get your [Context.dev API key](https://www.context.dev/dashboard/api-keys) and add it to your server environment.
+
+```dotenv
+CONTEXT_DEV_API_KEY=your_api_key
+```
+
+You can also provide an API key directly:
+
+```ts
+import { contextSearch } from "@evensurface/context-dev-ai-sdk"
+
+const search = contextSearch({
+  clientOptions: {
+    apiKey: "your_api_key",
+  },
+})
+```
+
+Basic web search and Markdown or HTML scraping work without an API key, subject to [keyless usage limits](https://docs.context.dev/keyless).
+
+Advanced features, including search highlights, JSON extraction, mapping, crawling, and document parsing, require authentication.
+
+## Quickstart
+
+Give your AI agent access to web search.
+
+This example uses [Vercel AI Gateway](https://ai-sdk.dev/providers/ai-sdk-providers/ai-gateway). Set `AI_GATEWAY_API_KEY` to authenticate with your model.
+
+```ts
+import { generateText, isStepCount } from "ai"
+import { contextSearch } from "@evensurface/context-dev-ai-sdk"
+
+const { text } = await generateText({
+  model: "openai/gpt-5-mini",
+  tools: {
+    search: contextSearch(),
+  },
+  stopWhen: isStepCount(3),
+  prompt: "Find the latest Node.js LTS release and summarize what's new.",
+})
+
+console.log(text)
+```
+
+## Available tools
+
+| Tool | Description | Keyless |
+| --- | --- | --- |
+| [`contextSearch`](#web-search) | Search the web for relevant sources | Basic search |
+| [`contextScrape`](#webpage-scraping) | Extract Markdown, HTML, and structured JSON | Markdown and HTML |
+| [`contextMap`](#website-mapping) | Discover URLs on a website | No |
+| [`contextCrawl`](#website-crawling) | Crawl multiple webpages | No |
+| [`contextParse`](#file-parsing) | Convert documents into Markdown | No |
 
 ## Web search
+
+Search the web for relevant information and sources.
 
 ```ts
 import { contextSearch } from "@evensurface/context-dev-ai-sdk"
@@ -19,103 +91,114 @@ import { contextSearch } from "@evensurface/context-dev-ai-sdk"
 const search = contextSearch({
   searchOptions: {
     limit: 5,
-    index: { includeDomains: ["typescriptlang.org"] },
+    index: {
+      includeDomains: ["typescriptlang.org"],
+    },
   },
 })
 ```
 
-Register `search` in the AI SDK `tools` object. The model supplies `{ query }`. The default
-limit is five results. Pass `abortSignal` to the AI SDK call to cancel a search.
+The model supplies a search query of up to 500 characters after trimming.
 
-You can try this example without a key. [Keyless web search](https://docs.context.dev/keyless)
-is rate limited and supports up to 10 results with `includeDomains`, `excludeDomains`, `date`,
-and `languages` filters. For production or advanced options such as highlights, more than
-10 results, or swarm deduplication, set `CONTEXT_DEV_API_KEY` or `clientOptions.apiKey`.
-Set `searchOptions.index.highlights` to `{}` for relevant passages. [Highlights cost
-extra](https://docs.context.dev/api-reference/web-scraping/search).
+Each result includes its title, URL, description, and publication date when available.
 
-All five tools accept `apiKey`, `baseURL`, `timeout`, `maxRetries`, and `fetch` through
-`clientOptions`. Other client properties are ignored at runtime. Context.dev resolves
-environment settings and defaults. Keep query strings and fragments out of the API base URL.
-Changes to request parameters after construction do not affect existing tools.
+- Returns up to five results by default.
+- Supports domain, language, and date filtering.
+- Enable highlights with `searchOptions.index.highlights: {}` and an API key.
+
+[Search API documentation](https://docs.context.dev/api-reference/web-scraping/search)
 
 ## Webpage scraping
+
+Extract content from a public webpage in Markdown, HTML, or structured JSON.
+
+### Markdown
 
 ```ts
 import { contextScrape } from "@evensurface/context-dev-ai-sdk"
 
+const scrape = contextScrape()
+```
+
+Markdown is the default output format.
+
+### HTML
+
+```ts
+const scrape = contextScrape({
+  scrapeOptions: {
+    formats: { html: true },
+  },
+})
+```
+
+### Structured JSON
+
+Provide a top-level object JSON Schema to extract structured information from a webpage. JSON extraction requires an API key.
+
+```ts
 const scrape = contextScrape({
   scrapeOptions: {
     formats: { markdown: true, html: true, json: true },
     jsonParams: {
       schema: {
         type: "object",
-        properties: { heading: { type: "string" } },
+        properties: {
+          heading: { type: "string" },
+        },
         required: ["heading"],
       },
     },
   },
-  maxCharacters: 20_000,
+  maxCharacters: 12_000,
 })
 ```
 
-Register `scrape` in the AI SDK `tools` object. The tool input is `{ url }`, where `url`
-is a public HTTP or HTTPS URL. Configure the output formats in `scrapeOptions.formats`.
-Omit `formats` for Markdown only. An explicit selection must enable at least one of
-`markdown`, `html`, and `json`. JSON extraction requires a Context.dev API key and
-`scrapeOptions.jsonParams.schema`, a JSON Schema describing a top-level object.
-Context.dev performs the extraction and accepts optional `jsonParams.instructions`.
+The model supplies a public HTTP or HTTPS URL.
 
-The result contains the final `url`, an optional `title`, and an entry for each enabled format.
+The output includes the final URL, an optional page title, and a result for each requested format.
 
-- Successful Markdown and HTML entries contain `{ success: true, data, truncated }`.
-  Read the default Markdown text from `result.markdown.data` after checking
-  `result.markdown?.success`. The positive integer `maxCharacters` limits each of Markdown
-  and HTML to 20,000 Unicode code points by default.
-- A successful JSON entry contains `{ success: true, data }` and Context.dev's
-  `isTruncated` flag when present. The tool preserves the structured data regardless of
-  `maxCharacters`.
-- A failed format contains `{ success: false, error_code }`. Partial failures return
-  successful results alongside those errors. If every enabled format fails, the tool throws
-  an error listing the failed formats and their codes.
+- Main-content filtering is enabled by default.
+- Markdown and HTML are limited to 20,000 characters per format by default.
+- Each format reports its own success or failure.
+- Partial results are preserved when some formats succeed.
+- The tool throws if all requested formats fail.
 
-Main-content filtering is on by default. Set `scrapeOptions.sharedParams.mainContentOnly`
-to `false` to disable it. Tool creation rejects unsupported `sharedParams` properties,
-including browser actions, authenticated profiles, custom website headers, and custom proxies.
-Set `clientOptions` for native Context.dev client settings and
-`scrapeOptions` for Markdown settings, filtering, cache freshness, access policies, tags,
-deadlines, and zero data retention. Pass `abortSignal` to the AI SDK call to cancel a scrape.
+Check each format's `success` before accessing its `data`. Text results include a `truncated` flag, while JSON may include `isTruncated`.
+
+To disable main-content filtering, set `scrapeOptions.sharedParams.mainContentOnly` to `false`.
+
+[Scrape API documentation](https://docs.context.dev/api-reference/web-scraping/scrape)
 
 ## Website mapping
+
+Discover URLs on a website, optionally filtering them by URL patterns or topic.
 
 ```ts
 import { contextMap } from "@evensurface/context-dev-ai-sdk"
 
 const map = contextMap({
   mapOptions: {
-    maxLinks: 20,
+    maxLinks: 10,
     urlRegex: "/docs/",
+    excludeUrlRegex: "/archive/",
   },
 })
 ```
 
-Register `map` in the AI SDK `tools` object. The tool input is `{ domain }`, where
-`domain` is a bare domain such as `example.com` or `docs.example.com`. Mapping requires
-a Context.dev API key, which the SDK reads from `CONTEXT_DEV_API_KEY` or `clientOptions.apiKey`.
-Pass `abortSignal` to the AI SDK call to cancel mapping.
+The model supplies a domain such as `docs.example.com`.
 
-The result contains the normalized `domain`, a `urls` array with optional titles and
-descriptions, and Context.dev's `partial` flag when present. A true `partial` means the
-request reached its deadline and Context.dev returned the results it had found so far.
+- Returns up to 20 URLs by default.
+- Supports up to 100,000 links.
+- Use `mapOptions.search` to rank URLs by topic.
 
-`mapOptions.maxLinks` caps the number of returned URLs. It defaults to 20 for tool calls
-and accepts integers from 1 to 100,000. Developer options include `urlRegex`,
-`excludeUrlRegex`, `includeSubdomains`, `sitemapUrl`, and `search` for topic ranking.
-`search` adds one Context.dev credit. Set `maxAgeMs`, `policies`, `tags`, `timeoutOpts`, or
-`zdr` to use Context.dev's corresponding request settings.
-See the [Context.dev Map API reference](https://docs.context.dev/api-reference/web-scraping/map).
+The output includes the site domain, discovered URLs, optional titles and descriptions, and a `partial` flag when available.
+
+[Map API documentation](https://docs.context.dev/api-reference/web-scraping/map)
 
 ## Website crawling
+
+Crawl linked webpages and retrieve their content as Markdown.
 
 ```ts
 import { contextCrawl } from "@evensurface/context-dev-ai-sdk"
@@ -125,87 +208,153 @@ const crawl = contextCrawl({
     maxPages: 5,
     maxDepth: 1,
     urlRegex: "/docs/",
-    timeoutOpts: { milliseconds: 20_000, behavior: "return-partial" },
+    timeoutOpts: {
+      milliseconds: 20_000,
+      behavior: "return-partial",
+    },
   },
-  maxCharacters: 20_000,
+  maxCharacters: 15_000,
 })
 ```
 
-Register `crawl` in the AI SDK `tools` object. The tool input is `{ url }`, a public
-HTTP or HTTPS start URL. Crawl requires a Context.dev API key, which the SDK reads
-from `CONTEXT_DEV_API_KEY` or `clientOptions.apiKey`. Pass `abortSignal` to the AI SDK
-call to cancel the request.
+The model supplies a public HTTP or HTTPS starting URL.
 
-Context.dev's synchronous crawl returns Markdown. `crawlOptions.maxPages` defaults to
-five and accepts integers from 1 to 500. Main-content filtering is on by default.
-Set `crawlOptions.useMainContentOnly` to `false` to disable it. Other developer options
-cover crawl scope, Markdown extraction, PDF handling, cache freshness, access policies,
-deadlines, tags, and zero data retention.
+- Crawls up to five pages by default.
+- Supports up to 500 pages.
+- Main-content filtering is enabled by default.
+- All pages share a Markdown output budget.
 
-The tool returns `results` with Markdown and compact page metadata, including source
-and final URLs, title, crawl depth, HTTP status, and success. Read
-`results[i].metadata.success` before using that page's Markdown. Failed pages retain
-their metadata and any native `error_code`. The top-level `metadata` contains crawl
-counters, and `partial` preserves Context.dev's deadline status when present.
-Request-level failures propagate as SDK errors.
+The output includes page results, crawl metadata, and an optional `partial` flag. Check each page's `metadata.success` before using its Markdown. The `truncated` flag identifies shortened content.
 
-`maxCharacters` is a positive integer that caps the total Markdown across the crawl
-at 20,000 Unicode code points by default. Pages share the budget in response order.
-A page's `truncated` flag indicates that its Markdown was shortened. Page metadata
-is still available after the Markdown budget is exhausted.
+Set `crawlOptions.useMainContentOnly` to `false` to disable main-content filtering.
 
-See the [Context.dev Crawl API reference](https://docs.context.dev/api-reference/web-scraping/crawl).
+[Crawl API documentation](https://docs.context.dev/api-reference/web-scraping/crawl)
 
-## Document parsing
+## File parsing
+
+Convert an application-provided file into Markdown.
 
 ```ts
 import { contextParse } from "@evensurface/context-dev-ai-sdk"
 
-const parse = contextParse({
-  file: uploadedFile,
-  parseOptions: { extension: "pdf", ocr: true },
+function createPdfTool(file: File) {
+  return contextParse({
+    file,
+    parseOptions: {
+      extension: "pdf",
+      ocr: true,
+    },
+  })
+}
+```
+
+Provide an existing, non-empty `File` of up to 50 MiB. The resulting tool can be invoked by the model with an empty input object.
+
+For PDFs, you can configure:
+
+- `pdf: { start, end }` — Select a one-based page range.
+- `ocr` — Extract text from scanned content.
+- `forceOcr` — Apply OCR to every selected page.
+- `includeNumberedPages` — Include page markers.
+- `describeFigures` — Generate descriptions of figures.
+
+The output contains `markdown`, `type`, and `truncated`.
+
+[Parse API documentation and supported formats](https://docs.context.dev/api-reference/utility/parse)
+
+## Using multiple tools
+
+Combine search and scraping to build an agent that discovers sources, reads webpages, and produces a cited answer.
+
+```ts
+import { generateText, isStepCount } from "ai"
+import {
+  contextSearch,
+  contextScrape,
+} from "@evensurface/context-dev-ai-sdk"
+
+const { text } = await generateText({
+  model: "openai/gpt-5-mini",
+  tools: {
+    search: contextSearch({
+      searchOptions: { limit: 3 },
+    }),
+    scrape: contextScrape({
+      maxCharacters: 8_000,
+    }),
+  },
+  stopWhen: isStepCount(5),
+  prompt: "Research how to run TypeScript directly in Node.js. Read the official documentation and cite your sources.",
+})
+
+console.log(text)
+```
+
+## Configuration
+
+All tools accept shared client settings through `clientOptions`.
+
+```ts
+const search = contextSearch({
+  clientOptions: {
+    timeout: 30_000,
+    maxRetries: 2,
+  },
 })
 ```
 
-Register `parse` in the AI SDK `tools` object. The model calls the tool with `{}`.
-Supply a non-empty Web API `File` from your application, such as a validated form
-upload, up to 50 MiB (52,428,800 bytes). If your application starts with bytes, use
-`toFile` from `context.dev` to create the `File` before registering the tool.
+### Client options
 
-The Context.dev SDK sends the original bytes as `application/octet-stream`. Set
-`parseOptions.extension` to the known format as a hint, especially for ambiguous
-files such as CSV. Context.dev handles file identification and conversion. Supported
-formats include PDF, Word, Excel, PowerPoint, HTML, archives such as WARC, text,
-source code, and images. [Context.dev supported formats](https://docs.context.dev/parse/formats)
+These defaults are inherited from the [Context.dev TypeScript SDK](https://docs.context.dev/sdks/typescript).
 
-`ContextParseOptions` accepts these developer-controlled `parseOptions`.
+| Option | Type | Default |
+| --- | --- | --- |
+| `apiKey` | `string \| null` | Environment or keyless |
+| `baseURL` | `string` | `https://api.context.dev/v1` |
+| `timeout` | `number` | `120_000` ms per attempt |
+| `maxRetries` | `number` | `2` |
+| `fetch` | `typeof fetch` | Runtime fetch |
 
-| Option | Purpose |
-| --- | --- |
-| `extension` | File format hint, such as `pdf`, `docx`, `csv`, or `png` |
-| `ocr`, `forceOcr` | Read scanned pages or images, or force OCR across PDF pages |
-| `pdf` | Select a PDF page range with `{ start, end }`, using one-based page numbers |
-| `includeNumberedPages` | Add original PDF page markers to the Markdown |
-| `describeFigures` | Describe figures in PDFs |
-| `includeImages`, `includeLinks` | Control image references and link URLs in the Markdown |
-| `shortenBase64Images` | Shorten inline image data |
-| `useMainContentOnly` | Extract main content from HTML-like files |
-| `tags` | Label the request for usage and logs |
-| `zdr` | Set zero data retention to `"enabled"` or `"disabled"`, subject to organization support |
+- `apiKey` uses `CONTEXT_DEV_API_KEY` when omitted. Pass `null` to explicitly use keyless access.
+- `baseURL` respects `CONTEXT_DEV_BASE_URL` when omitted. Custom base URLs must not contain query parameters or fragments.
+- Tools support AI SDK cancellation and propagate native Context.dev errors.
+- Use native `timeoutOpts` to configure server-side deadlines where supported.
 
-Parse requires a Context.dev API key from `CONTEXT_DEV_API_KEY` or
-`clientOptions.apiKey`. Calling Parse consumes credits, and OCR and figure
-descriptions can add per-page charges. Pass `abortSignal` to the AI SDK call to
-cancel the request. Context.dev SDK errors propagate to the AI SDK.
+### Output limits
 
-The tool returns `{ markdown, type, truncated }`. The `type` is the format Context.dev
-used to parse the file. `maxCharacters` is a positive integer that defaults to 20,000
-Unicode code points. `truncated` indicates that the tool shortened the returned Markdown.
+Use `maxCharacters` to control the amount of text returned to the model.
 
-[Context.dev Parse API reference](https://docs.context.dev/api-reference/utility/parse)
+| Tool | Default | Scope |
+| --- | --- | --- |
+| `contextScrape` | `20_000` | Per text format |
+| `contextCrawl` | `20_000` | Across all crawled pages |
+| `contextParse` | `20_000` | Per document |
 
-## Documentation
+Limits count Unicode code points and must be positive integers.
 
-- [Context.dev documentation](https://docs.context.dev)
-- [Context.dev integration guide for Vercel AI SDK](https://docs.context.dev/integrations/vercel-ai-sdk)
-- [Vercel AI SDK documentation](https://ai-sdk.dev/docs)
+### TypeScript
+
+Projects that check dependency declarations may need the following development dependencies for AI SDK types:
+
+```bash
+npm install -D @types/node @types/json-schema
+```
+
+For these examples, the additional types are optional when your project already uses `skipLibCheck`.
+
+## Resources
+
+- [Context.dev](https://context.dev)
+- [Context.dev API documentation](https://docs.context.dev/api-reference)
+- [Context.dev TypeScript SDK](https://docs.context.dev/sdks/typescript)
+- [Vercel AI SDK](https://ai-sdk.dev/docs)
+
+## Contributing
+
+Contributions and feedback are welcome.
+
+See the [repository](https://github.com/evensurface/context-dev-ai-sdk) for development instructions, or [open an issue](https://github.com/evensurface/context-dev-ai-sdk/issues).
+
+## License
+
+[MIT](https://opensource.org/license/mit)
