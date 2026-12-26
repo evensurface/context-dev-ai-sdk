@@ -75,7 +75,8 @@ function testPackage(consumer, manager) {
   }
 
   const readme = readFileSync(join(consumer, "node_modules", packageJson.name, "README.md"), "utf8")
-  const searchExample = readme.match(/## Web search\s+```ts\s+([\s\S]*?)```/)?.[1]
+  const searchSection = readme.split(/^## Web search\r?$/m)[1]?.split(/^## /m)[0]
+  const searchExample = searchSection?.match(/```ts\s+([\s\S]*?)```/)?.[1]
   if (!searchExample) throw new Error("Missing introductory search example")
 
   execFileSync(
