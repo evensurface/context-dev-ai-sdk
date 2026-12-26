@@ -1,7 +1,11 @@
 {
   "name": "@evensurface/context-dev-ai-sdk",
   "version": "0.1.0",
-  "description": "An independently maintained TypeScript integration for Context.dev and Vercel AI SDK.",
+  "description": "Context.dev tools for the Vercel AI SDK in TypeScript. Search the web, scrape pages, map and crawl sites, and parse documents for AI agents.",
+  "homepage": "https://github.com/evensurface/context-dev-ai-sdk#readme",
+  "bugs": {
+    "url": "https://github.com/evensurface/context-dev-ai-sdk/issues"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/evensurface/context-dev-ai-sdk.git",
@@ -37,9 +41,14 @@
   "keywords": [
     "context-dev",
     "vercel-ai-sdk",
+    "ai-sdk",
+    "ai-agents",
     "typescript",
     "web-search",
-    "web-scraping"
+    "web-scraping",
+    "website-mapping",
+    "web-crawling",
+    "document-parsing"
   ],
   "author": "",
   "license": "MIT",

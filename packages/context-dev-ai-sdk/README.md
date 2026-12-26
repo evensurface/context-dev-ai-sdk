@@ -1,9 +1,7 @@
 
-# Context.dev AI SDK
+# Context.dev Tools for Vercel AI SDK
 
-Web search, scraping, mapping, crawling, and document parsing tools for the [Vercel AI SDK](https://ai-sdk.dev/docs), powered by [Context.dev](https://context.dev).
-
-A community-built integration for AI agents and applications that need access to web content and documents.
+Use [Context.dev](https://context.dev) for web search, webpage scraping, website mapping and crawling, and document parsing in [Vercel AI SDK](https://ai-sdk.dev/docs) apps. This community-maintained TypeScript package provides tools you can pass directly to `generateText`.
 
 ## Installation
 
